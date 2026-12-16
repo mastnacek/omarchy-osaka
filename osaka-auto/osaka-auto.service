@@ -3,4 +3,7 @@ Description=Motiv Osaka podle denní doby (slunce)
 
 [Service]
 Type=oneshot
-ExecStart=%h/Projects/omarchy/themes/osaka-auto/osaka-auto
+# Místo jinde než Praha: systemctl --user edit osaka-auto.service
+#   [Service]
+#   Environment=OSAKA_LAT=49.19 OSAKA_LON=16.61
+ExecStart=%h/.local/bin/osaka-auto

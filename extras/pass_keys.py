@@ -39,9 +39,12 @@ def handle_result(args, result, target_window_id, boss):
 
     if window is None:
         return
-    if is_window_vim(window, vim_id):
+    tab = boss.active_tab
+    # Ve Vimu, nebo když tím směrem žádné okno není, dostane klávesu program v okně
+    # (Ctrl+L v jediném okně tak dál maže obrazovku shellu).
+    if is_window_vim(window, vim_id) or tab is None or tab.neighboring_group_id(direction) is None:
         for keymap in key_mapping.split(">"):
             encoded = encode_key_mapping(window, keymap)
             window.write_to_child(encoded)
     else:
-        boss.active_tab.neighboring_window(direction)
+        tab.neighboring_window(direction)

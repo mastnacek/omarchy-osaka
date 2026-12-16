@@ -2,7 +2,7 @@
 # barvy místo palety Gruvbox z terminálu (ANSI), takže se mění s motivem Omarchy (Osaka podle denní doby)
 
 format = """
-[┌─](bold yellow) $username[@](bold blue)$hostname[](bold white) in ${custom.directory_icon}$directory$git_branch$git_status\
+[┌─](bold yellow) $username[@](bold blue)$hostname[](bold white) in ${env_var.DIR_ICON}$directory$git_branch$git_status\
 $rust$java$kotlin$python$nodejs$golang$lua$c$cpp$bun$deno$docker_context$cmd_duration$jobs$memory_usage$battery$time
 [└─](bold yellow) $character"""
 
@@ -30,11 +30,10 @@ truncation_length = 6
 truncate_to_repo = true
 read_only = '🔒'
 
-[custom.directory_icon]
-command = "source ~/.config/fish/functions/get_directory_icon.fish; get_directory_icon"
-shell = ["fish", "--no-config"]
-when = true
-format = '[$output]($style) '
+# Emoji složky: počítá fish při změně složky (get_directory_icon → $DIR_ICON),
+# ne Starship při každém promptu (custom modul spouštěl další fish, ~4 ms na prompt)
+[env_var.DIR_ICON]
+format = '[$env_value]($style) '
 style = 'bold yellow'
 
 [git_branch]

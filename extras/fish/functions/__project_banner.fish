@@ -109,13 +109,9 @@ function __project_banner --description "Zobraz banner projektu pri vstupu"
 
     echo ""
 
-    # Animovane vykresleni figlet artu
+    # figlet art (bez animace: sleep 0.04 na řádek stál ~240 ms při každém vstupu do repa)
     set_color $color
-    set -l art_lines (figlet -f slant $lang 2>/dev/null)
-    for line in $art_lines
-        echo "  $line"
-        sleep 0.04
-    end
+    figlet -f slant $lang 2>/dev/null | string replace -r '^' '  '
     set_color normal
 
     # Info

@@ -12,6 +12,19 @@ stejná ulice ve dne, odpoledne, večer a v noci.
 
 Složky jsou symlinkované do `~/.config/omarchy/themes/osaka-*`.
 
+## Instalace
+
+```sh
+git clone https://github.com/mastnacek/omarchy-osaka ~/Projects/omarchy/themes
+~/Projects/omarchy/themes/install.sh
+```
+
+`install.sh` všechno nalinkuje symlinky do repa (změny v repu platí hned), zapne časovač osaka-auto
+a hook Omarchy, přidá `include` do `~/.config/kitty/kitty.conf` a `require("hypr.osaka")`
+do `~/.config/hypr/hyprland.lua`. Dá se spustit opakovaně. Soubory, které už existují a nejsou
+symlink, přesune do `~/.local/state/osaka-install/<čas>/`. Balíčky, pluginy fish a `osaka-auto on`
+vypíše na konci jako další kroky.
+
 ## Auto podle slunce (`osaka-auto/`)
 
 Stejné pravidlo jako Auto ve velin-herdr: nad -0,833° Day, pod -12° Night, mezi tím Dawn (ráno)
@@ -24,18 +37,17 @@ takže hook pozná, co bylo jeho a co tvoje:
 - **ručně zvolený motiv Osaka** (třeba Day v noci) drží do další změny fáze, pak Auto pokračuje;
 - **ručně zvolený jiný motiv** Auto vypne; zapne ho znovu výběr kteréhokoli motivu Osaka nebo `osaka-auto on`.
 
-Časovač systemd kontroluje každých 5 minut (a po startu), stav je v `~/.local/state/osaka-auto.json`.
+Ruční volba vydrží nejvýš 20 hodin, takže ji nepodrží uspání přes celý den až do stejné fáze.
 
-### Instalace
+Časovač systemd kontroluje každých 5 minut podle hodin (`OnCalendar`, po probuzení z uspání hned)
+a po startu, stav je v `~/.local/state/osaka-auto.json`. Instaluje ho `install.sh`, pak `osaka-auto on`.
+
+Jiné místo než Praha: časovač nevidí proměnné ze shellu, nastav je ve službě:
 
 ```sh
-cd ~/Projects/omarchy/themes/osaka-auto
-omarchy hook install theme-set theme-set-hook          # hlášení změn motivu
-ln -sf $PWD/osaka-auto.{service,timer} ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now osaka-auto.timer
-ln -sf $PWD/osaka-auto ~/.local/bin/osaka-auto          # příkaz osaka-auto v PATH
-osaka-auto on                                           # zapne Auto a hned nastaví motiv podle slunce
+systemctl --user edit osaka-auto.service
+# [Service]
+# Environment=OSAKA_LAT=49.19 OSAKA_LON=16.61
 ```
 
 `osaka-auto status` ukáže stav, `osaka-auto off` Auto vypne, `osaka-auto --print` vypíše motiv podle slunce.
@@ -46,22 +58,16 @@ Odinstalace: `systemctl --user disable --now osaka-auto.timer`, smazat `~/.confi
 Načítá se z uživatelského `~/.config/kitty/kitty.conf` přes `include` (změny v repu platí hned,
 nic se nekopíruje) a platí pro všechny motivy (motiv Omarchy nese barvy, chování terminálu ne):
 
-```sh
-echo "include $PWD/extras/kitty.conf" >> ~/.config/kitty/kitty.conf
-ln -sf $PWD/extras/tab_bar.py ~/.config/kitty/tab_bar.py
-ln -sf $PWD/extras/pass_keys.py ~/.config/kitty/pass_keys.py
-```
-
 - kurzor: tlustá čárka (3 pt), v klidu obyčejně bliká (1 s), při psaní svítí. Plynulé „dýchání“
   (`2.0 ease-in-out`) kreslí okno pořád dokola: na i5-2520M stálo v klidu ~15 % CPU Hyprlandu
 - shell v kitty je fish (`shell /usr/bin/fish`)
 - vestavěná stopa kurzoru v barvě kurzoru, jen při skocích (`cursor_trail_start_threshold 2`)
-- průhledné pozadí 0.8; rozmazání tapety za kitty vypíná pravidlo Hyprlandu (`~/.config/hypr/hyprland.lua`):
-  `o.window("^(kitty)$", { no_blur = true })`. Na slabším stroji (i5-2520M) to srazilo zátěž
+- průhledné pozadí 0.8; rozmazání tapety za kitty vypíná pravidlo Hyprlandu
+  `extras/hypr/osaka.lua` (→ `~/.config/hypr/osaka.lua`, načítá ho `require("hypr.osaka")`). Na slabším stroji (i5-2520M) to srazilo zátěž
   Hyprlandu z 15–25 % na ~2 % CPU.
 - lišta záložek nahoře jako stužky: výřez vlevo, ostrá šipka vpravo, číslo záložky, každá záložka
   v jiné barvě z palety motivu (`extras/tab_bar.py` → `~/.config/kitty/tab_bar.py`, `tab_bar_style custom`)
-- rozdělování okna a Ctrl+H/J/K/L mezi okny kitty i Neovimu (`extras/pass_keys.py` → `~/.config/kitty/`),
+- rozdělování okna a Ctrl+H/J/K/L mezi okny kitty i Neovimu (`extras/pass_keys.py` → `~/.config/kitty/`), když tím směrem žádné okno není, dostane klávesu shell (Ctrl+L tak v jediném okně dál maže obrazovku),
   Ctrl+Shift+I historie v Neovimu, 10 000 řádků historie
 - ligatury se pod kurzorem rozpadnou, řádkování 115 %, myš se při psaní schová, kontrast WCAG AA
 
@@ -75,26 +81,21 @@ Fish jako shell v kitty (`shell /usr/bin/fish` v `extras/kitty.conf`), přihlaš
 - `config.fish`: Starship, zoxide jako `cd`, fzf (Ctrl+R, Ctrl+T), proměnné z Omarchy bashe
 - `conf.d/mise-activate.fish`: záměrně prázdný, přebije `mise activate` z balíčku mise
   (~60 ms při startu a ~17 ms na každém promptu); nástroje mise jedou přes shimy v PATH
-- `conf.d/omarchy-theme.fish`: barvy zvýraznění z aktuálního motivu Omarchy (z linkarzu-omarchy)
+- `conf.d/omarchy-theme.fish`: barvy zvýraznění z aktuálního motivu Omarchy (z linkarzu-omarchy),
+  soubor motivu čte jednou bez dalších procesů
 - `conf.d/omarchy-aliases.fish`: aliasy z Omarchy bashe (`ls`/`lt` přes eza, `..`, `g`, `cx`, …)
 - `conf.d/fedora-extras.fish`: zkratky git/uv/docker/claude, `cat`→bat, `find`→fd, `grep`→rg,
-  `top`→btm, auto `.venv`, banner projektu při vstupu do repa, `fh` nápověda, `rf` reload
+  `top`→btm, auto `.venv` (i ve vnořených složkách projektu), banner projektu při vstupu do kořene
+  repa, emoji složky pro prompt (`$DIR_ICON`, počítá se jen při změně složky), `fh` nápověda,
+  `rf` (`exec fish`)
 - `functions/`: `__project_banner` (figlet + emoji jazyka), `get_directory_icon` (emoji složky pro prompt),
   `mkcd`, `sysinfo`, `pysetup`, `pyt`
 - `fish_plugins` (fisher): autopair.fish (párové závorky), done (upozornění na dlouhý příkaz),
-  fzf.fish (Ctrl+R historie, Ctrl+Alt+F soubory, Ctrl+Alt+L git log, Ctrl+Alt+S git status),
-  fish-abbreviation-tips (připomene zkratku)
+  fzf.fish (Ctrl+R historie, Ctrl+Alt+F soubory, Ctrl+Alt+L git log, Ctrl+Alt+S git status)
 
 Starship (`extras/starship.toml` → `~/.config/starship.toml`): dvouřádkový prompt z dotfiles-wsl
 (`┌─ uživatel@stroj in 📁 cesta on 🌿 větev 📝 via 🦀 verze took ⏱️ at 🕐` / `└─ ❯`), barvy z terminálu,
-takže se mění s motivem.
-
-```sh
-omarchy pkg add fish starship zoxide fzf eza bat fd ripgrep uv figlet bottom yazi
-cp -r extras/fish/. ~/.config/fish/
-cp extras/starship.toml ~/.config/starship.toml
-fish -c 'curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher update'
-```
+takže se mění s motivem. Prompt trvá ~12 ms, start fish ~50 ms (i5-2520M).
 
 ## Barva kurzoru
 

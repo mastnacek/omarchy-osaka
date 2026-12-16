@@ -39,28 +39,42 @@ alias ccc 'claude --continue'
 alias ccr 'claude --resume'
 alias ccy 'claude --dangerously-skip-permissions'
 
-# Při vstupu do složky: auto .venv a banner projektu (jen v git repozitáři)
-set -g __last_project_dir ""
-function __on_pwd_change --on-variable PWD
-    set -l p (pwd)
-    if test "$__last_project_dir" = "$p"; return; end
-    if test -n "$VIRTUAL_ENV"
-        if not test -f ".venv/bin/activate.fish"; and not test -f "venv/bin/activate.fish"
-            deactivate 2>/dev/null
-        end
-    end
-    if test -f ".venv/bin/activate.fish"
-        if test -z "$VIRTUAL_ENV" -o "$VIRTUAL_ENV" != "$p/.venv"
-            source .venv/bin/activate.fish
-        end
-    end
-    if test -d ".git"
-        set -g __last_project_dir $p
-        __project_banner
+# Při změně složky: ikona pro prompt, auto .venv a banner projektu (jen v kořeni git repozitáře)
+function __venv_root --description "Nejbližší složka nahoru s .venv (nebo nic)"
+    set -l d $PWD
+    while test -n "$d"
+        test -f "$d/.venv/bin/activate.fish"; and echo $d; and return
+        test "$d" = /; and return
+        set d (path dirname $d)
     end
 end
 
-alias rf 'source ~/.config/fish/config.fish; for f in ~/.config/fish/conf.d/*.fish; source $f; end; echo "Fish config reloaded!"'
+set -g __last_project_dir ""
+function __on_pwd_change --on-variable PWD
+    # ikona složky pro Starship (${env_var.DIR_ICON}); počítá se jen tady, ne při každém promptu
+    set -gx DIR_ICON (get_directory_icon)
+
+    # .venv: aktivní je ten z nejbližší nadřazené složky, i ve vnořených složkách projektu
+    set -l root (__venv_root)
+    if test -n "$root"
+        if test "$VIRTUAL_ENV" != "$root/.venv"
+            set -q VIRTUAL_ENV; and functions -q deactivate; and deactivate
+            source "$root/.venv/bin/activate.fish"
+        end
+    else if set -q VIRTUAL_ENV; and functions -q deactivate
+        # vypnout jen .venv, které jsme zapnuli sami (ne ručně zapnuté prostředí odjinud)
+        string match -q '*/.venv' -- $VIRTUAL_ENV; and deactivate
+    end
+
+    # banner jen při vstupu do kořene repa, ne znovu při návratu do stejného
+    if test -d .git; and test "$__last_project_dir" != "$PWD"
+        set -g __last_project_dir $PWD
+        __project_banner
+    end
+end
+set -gx DIR_ICON (get_directory_icon)
+
+alias rf 'exec fish'
 
 function fh --description "Nápověda: zkratky fish a kitty"
     echo "
@@ -85,6 +99,6 @@ function fh --description "Nápověda: zkratky fish a kitty"
     Ctrl+Shift+A      - rozložení tall         Ctrl+Shift+T - nová záložka
     Ctrl+Shift+I      - historie v Neovimu     Ctrl+Shift+W - zavřít okno
 
-  SYSTÉM:  sysinfo · rf (reload fish) · fh (tato nápověda)
+  SYSTÉM:  sysinfo · rf (nový fish s novou konfigurací) · fh (tato nápověda)
 "
 end

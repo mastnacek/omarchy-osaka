@@ -22,6 +22,7 @@ SLOTS = ("day", "dawn", "dusk", "night")
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "osaka-auto.json")
 CURRENT = os.path.expanduser("~/.local/state/omarchy/current/theme.name")
 PENDING_TTL = 120  # s: tak dlouho čekáme na hook po vlastním přepnutí
+HOLD_MAX = 20 * 3600  # s: ruční volba nepřežije den (třeba uspání přes celý den až do další noci)
 
 
 def slot(lat, lon, now):
@@ -85,15 +86,23 @@ def tick():
     if not state.get("enabled", False):
         return
     now = slot_now()
-    hold = state.get("hold")
-    if hold:
-        if hold == now:
+    if state.get("hold"):
+        if holding(state, now):
             return  # ruční volba platí do další fáze
-        state.pop("hold", None)
+        clear_hold(state)
         save(state)
     want = f"osaka-{now}"
     if current_theme() != want:
         apply(state, want)
+
+
+def holding(state, now):
+    return state.get("hold") == now and time.time() - state.get("hold_at", time.time()) < HOLD_MAX
+
+
+def clear_hold(state):
+    state.pop("hold", None)
+    state.pop("hold_at", None)
 
 
 def hook(theme):
@@ -106,12 +115,13 @@ def hook(theme):
         state["enabled"] = True
         now = slot_now()
         if theme == f"osaka-{now}":
-            state.pop("hold", None)
+            clear_hold(state)
         else:
             state["hold"] = now
+            state["hold_at"] = time.time()
     else:
         state["enabled"] = False
-        state.pop("hold", None)
+        clear_hold(state)
     save(state)
 
 
@@ -120,7 +130,7 @@ def status():
     now = slot_now()
     if not state.get("enabled", False):
         mode = "vypnuto (ručně zvolený jiný motiv)"
-    elif state.get("hold") == now:
+    elif holding(state, now):
         mode = f"zapnuto, ruční volba drží do konce fáze {now}"
     else:
         mode = "zapnuto"
@@ -137,13 +147,13 @@ def main():
     elif cmd == "on":
         state = load()
         state["enabled"] = True
-        state.pop("hold", None)
+        clear_hold(state)
         save(state)
         tick()
     elif cmd == "off":
         state = load()
         state["enabled"] = False
-        state.pop("hold", None)
+        clear_hold(state)
         save(state)
     elif cmd == "status":
         status()
