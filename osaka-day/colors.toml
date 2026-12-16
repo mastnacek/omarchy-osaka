@@ -30,3 +30,6 @@ bright_green = "#4a5800"
 bright_cyan = "#155852"
 bright_blue = "#185788"
 bright_magenta = "#474a8a"
+
+# Barva kurzoru v kitty (vlastní klíč, tools/gen-kitty)
+cursor_accent = "#b0286c"

@@ -40,3 +40,36 @@ osaka-auto on                                           # zapne Auto a hned nast
 
 `osaka-auto status` ukáže stav, `osaka-auto off` Auto vypne, `osaka-auto --print` vypíše motiv podle slunce.
 Odinstalace: `systemctl --user disable --now osaka-auto.timer`, smazat `~/.config/omarchy/hooks/theme-set.d/theme-set-hook`.
+
+## Kitty: kurzor, průhlednost a pohodlné psaní (`extras/kitty.conf`)
+
+Patří do uživatelského `~/.config/kitty/kitty.conf` a platí pro všechny motivy (motiv Omarchy nese
+barvy, chování terminálu ne):
+
+```sh
+cat extras/kitty.conf >> ~/.config/kitty/kitty.conf
+```
+
+- kurzor: tlustá čárka (3 pt), v klidu pomalu „dýchá“ (`2.0 ease-in-out`), při psaní svítí
+- vestavěná stopa kurzoru v barvě kurzoru, jen při skocích (`cursor_trail_start_threshold 2`)
+- průhledné pozadí 0.6; rozmazání tapety za kitty vypíná pravidlo Hyprlandu (`~/.config/hypr/hyprland.lua`):
+  `o.window("^(kitty)$", { no_blur = true })`. Na slabším stroji (i5-2520M) to srazilo zátěž
+  Hyprlandu z 15–25 % na ~2 % CPU.
+- ligatury se pod kurzorem rozpadnou, řádkování 115 %, myš se při psaní schová, kontrast WCAG AA
+
+Plamenná stopa jako u linkarzu (`custom_shaders cursor-trail-blaze`) je v souboru zakomentovaná:
+potřebuje `shader-slang` a na starším stroji prodlouží každý start kitty asi o 0,5 s.
+
+## Barva kurzoru
+
+Každý motiv má v `colors.toml` vlastní klíč `cursor_accent` (malinová z noční tapety v odstínu motivu:
+Day `#b0286c`, Dawn `#dda1b1`, Dusk `#f5bde6`, Night `#ea7c90`). Omarchy klíč `cursor` vždy přepíše
+na `bright_foreground`, proto motiv nese vlastní `kitty.conf`, vygenerovaný ze šablony Omarchy
+skriptem `tools/gen-kitty` (stejné barvy, jen kurzor jiný). Po změně barev nebo aktualizaci Omarchy
+ho spusť znovu. Tvar kurzoru (tenká čárka bez blikání jako linkarzu) je v `extras/kitty.conf`.
+
+## Ikony v docku
+
+Barvy ikon bere z motivu sada ikon Omarchy, ne motiv: `omarchy icons set Papercraft` (nebo `Arcade`)
+kreslí ikony v barvách právě nastaveného motivu, takže se mění s Day/Dawn/Dusk/Night. Sada `Original`
+nechává ikony aplikací beze změny.
