@@ -48,6 +48,7 @@ barvy, chování terminálu ne):
 
 ```sh
 cat extras/kitty.conf >> ~/.config/kitty/kitty.conf
+ln -sf $PWD/extras/tab_bar.py ~/.config/kitty/tab_bar.py
 ```
 
 - kurzor: tlustá čárka (3 pt), v klidu pomalu „dýchá“ (`2.0 ease-in-out`), při psaní svítí
@@ -55,6 +56,8 @@ cat extras/kitty.conf >> ~/.config/kitty/kitty.conf
 - průhledné pozadí 0.8; rozmazání tapety za kitty vypíná pravidlo Hyprlandu (`~/.config/hypr/hyprland.lua`):
   `o.window("^(kitty)$", { no_blur = true })`. Na slabším stroji (i5-2520M) to srazilo zátěž
   Hyprlandu z 15–25 % na ~2 % CPU.
+- lišta záložek nahoře jako stužky: výřez vlevo, ostrá šipka vpravo (`extras/tab_bar.py` → `~/.config/kitty/tab_bar.py`,
+  `tab_bar_style custom`), barvy záložek z motivu
 - ligatury se pod kurzorem rozpadnou, řádkování 115 %, myš se při psaní schová, kontrast WCAG AA
 
 Plamenná stopa jako u linkarzu (`custom_shaders cursor-trail-blaze`) je v souboru zakomentovaná:
