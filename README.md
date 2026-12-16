@@ -82,7 +82,9 @@ Fish jako shell v kitty (`shell /usr/bin/fish` v `extras/kitty.conf`), přihlaš
 - `conf.d/mise-activate.fish`: záměrně prázdný, přebije `mise activate` z balíčku mise
   (~60 ms při startu a ~17 ms na každém promptu); nástroje mise jedou přes shimy v PATH
 - `conf.d/omarchy-theme.fish`: barvy zvýraznění z aktuálního motivu Omarchy (z linkarzu-omarchy),
-  soubor motivu čte jednou bez dalších procesů
+  soubor motivu čte jednou bez dalších procesů, nastavuje i zbytek výchozího motivu fish
+- `functions/fish_config.fish`: fish_config z fish, jen přeskočí načítání výchozího motivu
+  při každém startu (~10 ms); barvy jsou v `omarchy-theme.fish`
 - `conf.d/omarchy-aliases.fish`: aliasy z Omarchy bashe (`ls`/`lt` přes eza, `..`, `g`, `cx`, …)
 - `conf.d/fedora-extras.fish`: zkratky git/uv/docker/claude (`cl` = claude), `cat`→bat,
   `top`→btm, auto `.venv` (i ve vnořených složkách projektu), banner projektu při vstupu do kořene
@@ -97,7 +99,7 @@ Fish jako shell v kitty (`shell /usr/bin/fish` v `extras/kitty.conf`), přihlaš
 
 Starship (`extras/starship.toml` → `~/.config/starship.toml`): dvouřádkový prompt z dotfiles-wsl
 (`┌─ uživatel@stroj in 📁 cesta on 🌿 větev 📝 via 🦀 verze took ⏱️` / `└─ ❯`), barvy z terminálu,
-takže se mění s motivem. Prompt trvá ~12 ms, start fish ~50 ms (i5-2520M).
+takže se mění s motivem. Prompt trvá ~12 ms, start fish ~35 ms (i5-2520M).
 
 ## Barva kurzoru
 

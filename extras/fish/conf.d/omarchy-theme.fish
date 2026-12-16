@@ -2,6 +2,36 @@
 # Běží při každém startu fish, takže nový shell má vždy barvy právě nastaveného motivu.
 # Soubor se čte jednou a bez dalších procesů (původní verze spouštěla 10× grep: ~28 ms na i5-2520M).
 
+# Zbytek výchozího motivu fish (barvy terminálu, takže se mění s motivem Omarchy). Fish ho jinak
+# načítá při každém startu sám (`fish_config theme choose default`, ~10 ms); to přeskakuje
+# functions/fish_config.fish a barvy jsou tady. Barvy z palety motivu níže je přepíšou.
+set -g fish_color_normal normal
+set -g fish_color_autosuggestion brblack
+set -g fish_color_cancel -r
+set -g fish_color_command normal
+set -g fish_color_comment red
+set -g fish_color_cwd green
+set -g fish_color_cwd_root red
+set -g fish_color_end green
+set -g fish_color_error brred
+set -g fish_color_escape brcyan
+set -g fish_color_history_current --bold
+set -g fish_color_host normal
+set -g fish_color_host_remote yellow
+set -g fish_color_operator brcyan
+set -g fish_color_param cyan
+set -g fish_color_quote yellow
+set -g fish_color_redirection cyan --bold
+set -g fish_color_search_match white --background=brblack --bold
+set -g fish_color_selection white --background=brblack --bold
+set -g fish_color_status red
+set -g fish_color_user brgreen
+set -g fish_color_valid_path --underline
+set -g fish_pager_color_description yellow --italics
+set -g fish_pager_color_prefix --bold --underline
+set -g fish_pager_color_progress brwhite --background=cyan --bold
+set -g fish_pager_color_selected_background -r
+
 set -l theme_colors "$HOME/.local/state/omarchy/current/theme/colors.toml"
 test -r "$theme_colors"; or return
 
