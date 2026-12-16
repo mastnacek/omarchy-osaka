@@ -20,8 +20,6 @@ if status is-interactive
         zoxide init fish --cmd cd | source
     end
 
-    # fzf: Ctrl+R historie, Ctrl+T soubory
-    if command -q fzf
-        fzf --fish | source
-    end
+    # fzf: obstarává plugin fzf.fish (fisher): Ctrl+R historie, Ctrl+Alt+F soubory, Ctrl+Alt+L git log,
+    # Ctrl+Alt+S git status, Ctrl+Alt+P procesy, Ctrl+V proměnné
 end

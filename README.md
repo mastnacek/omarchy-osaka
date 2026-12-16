@@ -75,11 +75,21 @@ Fish jako shell v kitty (`shell /usr/bin/fish` v `extras/kitty.conf`), přihlaš
 - `conf.d/omarchy-aliases.fish`: aliasy z Omarchy bashe (`ls`/`lt` přes eza, `..`, `g`, `cx`, …)
 - `conf.d/fedora-extras.fish`: zkratky git/uv/docker/claude, `cat`→bat, `find`→fd, `grep`→rg,
   `top`→btm, auto `.venv`, banner projektu při vstupu do repa, `fh` nápověda, `rf` reload
-- `functions/`: `__project_banner` (figlet + emoji jazyka), `mkcd`, `sysinfo`, `pysetup`, `pyt`
+- `functions/`: `__project_banner` (figlet + emoji jazyka), `get_directory_icon` (emoji složky pro prompt),
+  `mkcd`, `sysinfo`, `pysetup`, `pyt`
+- `fish_plugins` (fisher): autopair.fish (párové závorky), done (upozornění na dlouhý příkaz),
+  fzf.fish (Ctrl+R historie, Ctrl+Alt+F soubory, Ctrl+Alt+L git log, Ctrl+Alt+S git status),
+  fish-abbreviation-tips (připomene zkratku)
+
+Starship (`extras/starship.toml` → `~/.config/starship.toml`): dvouřádkový prompt z dotfiles-wsl
+(`┌─ uživatel@stroj in 📁 cesta on 🌿 větev 📝 via 🦀 verze took ⏱️ at 🕐` / `└─ ❯`), barvy z terminálu,
+takže se mění s motivem.
 
 ```sh
 omarchy pkg add fish starship zoxide fzf eza bat fd ripgrep uv figlet bottom yazi
 cp -r extras/fish/. ~/.config/fish/
+cp extras/starship.toml ~/.config/starship.toml
+fish -c 'curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher update'
 ```
 
 ## Barva kurzoru
