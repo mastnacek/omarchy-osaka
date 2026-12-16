@@ -74,29 +74,4 @@ set -gx DIR_ICON (get_directory_icon)
 
 alias rf 'exec fish'
 
-function fh --description "Nápověda: zkratky fish a kitty"
-    echo "
-  === Fish zkratky & příkazy ===
-
-  SOUBORY:
-    ls/lsa/lt/lta - eza s ikonami       cat  - bat    top - btm
-    fd · rg      - hledání souborů a textu    yazi - správce souborů
-    cd <část>    - zoxide (chytré cd)   mkcd <dir> - vytvoř a vstup
-    ../.../....  - cd nahoru
-
-  GIT:     g gs gl gco gp gpl ga gc gcm gcam gd gb
-  PYTHON:  pysetup (uv .venv, i migrace z pip) · py uvr uva uvs activate
-  DOCKER:  d dc dps dls
-  CLAUDE:  cl ccc ccr ccy · cx (Omarchy: čistá obrazovka + auto mód)
-
-  KITTY:
-    Ctrl+Shift+-      - rozdělit vodorovně     Ctrl+Shift+\\  - svisle
-    Ctrl+H/J/K/L      - přepnout okno (i z Neovimu)
-    Ctrl+Shift+šipky  - přepnout okno
-    Ctrl+Shift+R      - změna velikosti        Ctrl+Shift+Z - zoom
-    Ctrl+Shift+A      - rozložení tall         Ctrl+Shift+T - nová záložka
-    Ctrl+Shift+I      - historie v Neovimu     Ctrl+Shift+W - zavřít okno
-
-  SYSTÉM:  fastfetch · rf (nový fish s novou konfigurací) · fh (tato nápověda)
-"
-end
+# fh (nápověda) je ve functions/fh.fish: načte se až při prvním použití
