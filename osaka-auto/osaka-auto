@@ -12,7 +12,9 @@ Ruční volba se pozná přes hook Omarchy theme-set (spouští se po každé zm
   osaka-auto hook SLUG  (hook theme-set) zaznamená změnu motivu
   osaka-auto on         zapne Auto a hned nastaví motiv podle slunce
   osaka-auto off        vypne Auto
-  osaka-auto status     vypíše stav
+  osaka-auto status     vypíše stav (i jestli kitty.conf motivů odpovídá šabloně Omarchy)
+  osaka-auto post-update  (hook post-update) po aktualizaci Omarchy přegeneruje kitty.conf motivů,
+                        pokud se změnila šablona, a obnoví aktuální motiv
   osaka-auto --print    jen vypíše, který motiv má teď být
 """
 import json, math, os, subprocess, sys, time
@@ -21,6 +23,7 @@ from datetime import datetime, timezone
 SLOTS = ("day", "dawn", "dusk", "night")
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "osaka-auto.json")
 CURRENT = os.path.expanduser("~/.local/state/omarchy/current/theme.name")
+GEN_KITTY = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "tools", "gen-kitty")
 PENDING_TTL = 120  # s: tak dlouho čekáme na hook po vlastním přepnutí
 HOLD_MAX = 20 * 3600  # s: ruční volba nepřežije den (třeba uspání přes celý den až do další noci)
 
@@ -125,6 +128,36 @@ def hook(theme):
     save(state)
 
 
+def notify(text, urgency="normal"):
+    print(text)
+    subprocess.run(["notify-send", "-u", urgency, "-a", "Osaka", "Motivy Osaka", text], check=False)
+
+
+def kitty_check():
+    """0 = kitty.conf motivů odpovídá šabloně, 1 = zastaralé, 2 = šablonu nejde použít."""
+    r = subprocess.run([GEN_KITTY, "--check"], capture_output=True, text=True)
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def post_update():
+    code, out = kitty_check()
+    if code == 0:
+        return
+    if code != 1:
+        notify(f"Šablona kitty z Omarchy nejde použít, spusť tools/gen-kitty:\n{out}", "critical")
+        return
+    subprocess.run([GEN_KITTY], check=True, capture_output=True)
+    theme = current_theme()
+    if theme.startswith("osaka-"):
+        # obnovení motivu spustí hook theme-set; poznamenat si ho, ať se nebere jako ruční volba
+        state = load()
+        state["pending"] = {"theme": theme, "at": time.time()}
+        save(state)
+        subprocess.run(["omarchy-theme-refresh"], check=False)
+    notify("Omarchy změnil šablonu kitty: kitty.conf motivů Osaka jsou přegenerované. "
+           f"Změny commitni v {os.path.dirname(os.path.dirname(GEN_KITTY))}.")
+
+
 def status():
     state = load()
     now = slot_now()
@@ -134,7 +167,11 @@ def status():
         mode = f"zapnuto, ruční volba drží do konce fáze {now}"
     else:
         mode = "zapnuto"
-    print(f"Auto: {mode}\nTeď: {current_theme()}\nPodle slunce: osaka-{now}")
+    code, out = kitty_check()
+    kitty = {0: "odpovídá šabloně Omarchy", 1: "zastaralé, spusť tools/gen-kitty"}.get(code, "chyba šablony")
+    print(f"Auto: {mode}\nTeď: {current_theme()}\nPodle slunce: osaka-{now}\nkitty.conf motivů: {kitty}")
+    if code and out:
+        print(out)
 
 
 def main():
@@ -157,6 +194,8 @@ def main():
         save(state)
     elif cmd == "status":
         status()
+    elif cmd == "post-update":
+        post_update()
     elif cmd == "tick":
         tick()
     else:

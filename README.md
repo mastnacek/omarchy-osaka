@@ -20,7 +20,7 @@ git clone https://github.com/mastnacek/omarchy-osaka ~/Projects/omarchy/themes
 ```
 
 `install.sh` všechno nalinkuje symlinky do repa (změny v repu platí hned), zapne časovač osaka-auto
-a hook Omarchy, přidá `include` do `~/.config/kitty/kitty.conf` a `require("hypr.osaka")`
+a hooky Omarchy (`theme-set`, `post-update`), přidá `include` do `~/.config/kitty/kitty.conf` a `require("hypr.osaka")`
 do `~/.config/hypr/hyprland.lua`. Dá se spustit opakovaně. Soubory, které už existují a nejsou
 symlink, přesune do `~/.local/state/osaka-install/<čas>/`. Balíčky, pluginy fish a `osaka-auto on`
 vypíše na konci jako další kroky.
@@ -91,7 +91,9 @@ Fish jako shell v kitty (`shell /usr/bin/fish` v `extras/kitty.conf`), přihlaš
 - `functions/`: `__project_banner` (figlet + emoji jazyka), `get_directory_icon` (emoji složky pro prompt),
   `mkcd`, `pysetup` (uv `.venv`, i migrace ze starého `venv/`)
 - `fish_plugins` (fisher): autopair.fish (párové závorky),
-  fzf.fish (Ctrl+R historie, Ctrl+Alt+F soubory, Ctrl+Alt+L git log, Ctrl+Alt+S git status)
+  fzf.fish (Ctrl+R historie, Ctrl+Alt+F soubory, Ctrl+Alt+L git log, Ctrl+Alt+S git status).
+  Pluginy instaluje a aktualizuje fisher (`fisher update`), soubory pluginů nejsou v repu
+  a nekopírují se ručně; autopair je zamčený na 1.0.4 (hlavní větev nefunguje s fish 4.9)
 
 Starship (`extras/starship.toml` → `~/.config/starship.toml`): dvouřádkový prompt z dotfiles-wsl
 (`┌─ uživatel@stroj in 📁 cesta on 🌿 větev 📝 via 🦀 verze took ⏱️` / `└─ ❯`), barvy z terminálu,
@@ -102,8 +104,13 @@ takže se mění s motivem. Prompt trvá ~12 ms, start fish ~50 ms (i5-2520M).
 Každý motiv má v `colors.toml` vlastní klíč `cursor_accent` (malinová z noční tapety v odstínu motivu:
 Day `#b0286c`, Dawn `#dda1b1`, Dusk `#f5bde6`, Night `#ea7c90`). Omarchy klíč `cursor` vždy přepíše
 na `bright_foreground`, proto motiv nese vlastní `kitty.conf`, vygenerovaný ze šablony Omarchy
-skriptem `tools/gen-kitty` (stejné barvy, jen kurzor jiný). Po změně barev nebo aktualizaci Omarchy
-ho spusť znovu. Tvar kurzoru (tenká čárka bez blikání jako linkarzu) je v `extras/kitty.conf`.
+skriptem `tools/gen-kitty` (stejné barvy, jen kurzor jiný). Po změně `colors.toml` ho spusť znovu.
+Tvar kurzoru (tenká čárka s obyčejným blikáním) je v `extras/kitty.conf`.
+
+Aktualizaci Omarchy hlídá hook `post-update` (`osaka-auto/post-update-hook`, instaluje `install.sh`):
+když se změnila šablona kitty, přegeneruje `osaka-*/kitty.conf`, obnoví aktuální motiv (Auto to nebere
+jako ruční volbu) a pošle oznámení, ať změny v repu commitneš. Když šablonu nejde použít (nový
+neznámý token), pošle oznámení s chybou. Ručně: `tools/gen-kitty --check`, stav je i v `osaka-auto status`.
 
 ## Ikony v docku
 

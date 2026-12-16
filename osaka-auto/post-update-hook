@@ -1,0 +1,3 @@
+#!/bin/bash
+# Hook Omarchy post-update: když aktualizace změnila šablonu kitty, přegeneruje kitty.conf motivů Osaka.
+exec "$HOME/.local/bin/osaka-auto" post-update

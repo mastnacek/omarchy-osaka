@@ -31,6 +31,7 @@ for t in day dawn dusk night; do link "$REPO/osaka-$t" "$HOME/.config/omarchy/th
 echo "Auto podle slunce"
 link "$REPO/osaka-auto/osaka-auto" "$HOME/.local/bin/osaka-auto"
 link "$REPO/osaka-auto/theme-set-hook" "$HOME/.config/omarchy/hooks/theme-set.d/theme-set-hook"
+link "$REPO/osaka-auto/post-update-hook" "$HOME/.config/omarchy/hooks/post-update.d/osaka-kitty"
 for u in osaka-auto.service osaka-auto.timer; do link "$REPO/osaka-auto/$u" "$HOME/.config/systemd/user/$u"; done
 systemctl --user daemon-reload
 systemctl --user enable --now osaka-auto.timer

@@ -3,16 +3,26 @@
 
 Stejné barvy, jaké by Omarchy vygeneroval sám, jen kurzor má barvu `cursor_accent`
 z colors.toml (Omarchy klíč `cursor` vždy přepíše na bright_foreground).
-Spusť po změně colors.toml nebo po aktualizaci Omarchy: tools/gen-kitty
+
+  tools/gen-kitty           přegeneruje soubory (po změně colors.toml nebo aktualizaci Omarchy)
+  tools/gen-kitty --check   nic nezapíše; vypíše motivy, kde se soubor liší od šablony, a skončí
+                            kódem 1 (2 = šablonu se nepodařilo použít). Spouští ho osaka-auto
+                            po aktualizaci Omarchy (hook post-update) a v `osaka-auto status`.
 """
 import os, re, subprocess, sys
 
-root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-tpl_path = os.path.join(os.environ.get("OMARCHY_PATH", "/usr/share/omarchy"), "default/themed/kitty.conf.tpl")
-tpl = open(tpl_path).read()
+ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+SLOTS = ("day", "dawn", "dusk", "night")
+TPL_PATH = os.path.join(os.environ.get("OMARCHY_PATH", "/usr/share/omarchy"), "default/themed/kitty.conf.tpl")
+HEADER = "# Vygenerováno tools/gen-kitty ze šablony Omarchy; kurzor = cursor_accent z colors.toml\n"
 
-for slot in ("day", "dawn", "dusk", "night"):
-    theme = os.path.join(root, f"osaka-{slot}")
+
+class TemplateError(Exception):
+    pass
+
+
+def render(slot, tpl):
+    theme = os.path.join(ROOT, f"osaka-{slot}")
     out = subprocess.run(["omarchy-theme-color", "--file", f"{theme}/colors.toml", "--all"],
                          capture_output=True, text=True, check=True).stdout
     colors = dict(line.split("\t", 1) for line in out.splitlines() if "\t" in line)
@@ -23,19 +33,50 @@ for slot in ("day", "dawn", "dusk", "night"):
     text = re.sub(r"\{\{\s*([a-z0-9_]+)\s*\}\}", lambda m: colors.get(m.group(1), m.group(0)), tpl)
     left = sorted(set(re.findall(r"\{\{[^}]*\}\}", text)))
     if left:
-        sys.exit(f"osaka-{slot}: neznámé tokeny v šabloně {tpl_path}: {', '.join(left)}\n"
-                 "Omarchy asi změnil šablonu; doplň je do tools/gen-kitty.")
+        raise TemplateError(f"osaka-{slot}: neznámé tokeny v šabloně {TPL_PATH}: {', '.join(left)}\n"
+                            "Omarchy asi změnil šablonu; doplň je do tools/gen-kitty.")
     cursor = colors.get("cursor_accent")
     if not cursor:
-        sys.exit(f"osaka-{slot}/colors.toml: chybí cursor_accent")
+        raise TemplateError(f"osaka-{slot}/colors.toml: chybí cursor_accent")
     text, n = re.subn(r"^cursor .*$", f"cursor {cursor}", text, count=1, flags=re.M)
     if n != 1:
-        sys.exit(f"{tpl_path}: v šabloně není řádek `cursor …`; Omarchy asi změnil šablonu")
+        raise TemplateError(f"{TPL_PATH}: v šabloně není řádek `cursor …`; Omarchy asi změnil šablonu")
     # záložky jako v linkarzu-omarchy: aktivní v akcentu, neaktivní tlumené
     text += (f"\nactive_tab_foreground {colors['background']}\n"
              f"inactive_tab_background {colors['lighter_background']}\n"
              f"inactive_tab_foreground {colors['dark_foreground']}\n"
              f"tab_bar_background {colors['darker_background']}\n")
-    header = "# Vygenerováno tools/gen-kitty ze šablony Omarchy; kurzor = cursor_accent z colors.toml\n"
-    open(f"{theme}/kitty.conf", "w").write(header + text)
-    print(f"osaka-{slot}/kitty.conf  cursor {cursor}")
+    return HEADER + text, cursor
+
+
+def main():
+    check = "--check" in sys.argv[1:]
+    try:
+        tpl = open(TPL_PATH).read()
+        rendered = {slot: render(slot, tpl) for slot in SLOTS}
+    except (OSError, subprocess.CalledProcessError, TemplateError) as e:
+        print(e, file=sys.stderr)
+        sys.exit(2)
+
+    outdated = []
+    for slot, (text, cursor) in rendered.items():
+        path = os.path.join(ROOT, f"osaka-{slot}", "kitty.conf")
+        try:
+            current = open(path).read()
+        except OSError:
+            current = None
+        if current != text:
+            outdated.append(slot)
+        if not check:
+            with open(path, "w") as f:
+                f.write(text)
+            print(f"osaka-{slot}/kitty.conf  cursor {cursor}")
+
+    if check:
+        for slot in outdated:
+            print(f"osaka-{slot}/kitty.conf neodpovídá šabloně Omarchy")
+        sys.exit(1 if outdated else 0)
+
+
+if __name__ == "__main__":
+    main()
