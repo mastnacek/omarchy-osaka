@@ -43,16 +43,18 @@ Odinstalace: `systemctl --user disable --now osaka-auto.timer`, smazat `~/.confi
 
 ## Kitty: kurzor, průhlednost a pohodlné psaní (`extras/kitty.conf`)
 
-Patří do uživatelského `~/.config/kitty/kitty.conf` a platí pro všechny motivy (motiv Omarchy nese
-barvy, chování terminálu ne):
+Načítá se z uživatelského `~/.config/kitty/kitty.conf` přes `include` (změny v repu platí hned,
+nic se nekopíruje) a platí pro všechny motivy (motiv Omarchy nese barvy, chování terminálu ne):
 
 ```sh
-cat extras/kitty.conf >> ~/.config/kitty/kitty.conf
+echo "include $PWD/extras/kitty.conf" >> ~/.config/kitty/kitty.conf
 ln -sf $PWD/extras/tab_bar.py ~/.config/kitty/tab_bar.py
 ln -sf $PWD/extras/pass_keys.py ~/.config/kitty/pass_keys.py
 ```
 
-- kurzor: tlustá čárka (3 pt), v klidu pomalu „dýchá“ (`2.0 ease-in-out`), při psaní svítí
+- kurzor: tlustá čárka (3 pt), v klidu obyčejně bliká (1 s), při psaní svítí. Plynulé „dýchání“
+  (`2.0 ease-in-out`) kreslí okno pořád dokola: na i5-2520M stálo v klidu ~15 % CPU Hyprlandu
+- shell v kitty je fish (`shell /usr/bin/fish`)
 - vestavěná stopa kurzoru v barvě kurzoru, jen při skocích (`cursor_trail_start_threshold 2`)
 - průhledné pozadí 0.8; rozmazání tapety za kitty vypíná pravidlo Hyprlandu (`~/.config/hypr/hyprland.lua`):
   `o.window("^(kitty)$", { no_blur = true })`. Na slabším stroji (i5-2520M) to srazilo zátěž
@@ -71,6 +73,8 @@ potřebuje `shader-slang` a na starším stroji prodlouží každý start kitty 
 Fish jako shell v kitty (`shell /usr/bin/fish` v `extras/kitty.conf`), přihlašovací shell zůstává bash.
 
 - `config.fish`: Starship, zoxide jako `cd`, fzf (Ctrl+R, Ctrl+T), proměnné z Omarchy bashe
+- `conf.d/mise-activate.fish`: záměrně prázdný, přebije `mise activate` z balíčku mise
+  (~60 ms při startu a ~17 ms na každém promptu); nástroje mise jedou přes shimy v PATH
 - `conf.d/omarchy-theme.fish`: barvy zvýraznění z aktuálního motivu Omarchy (z linkarzu-omarchy)
 - `conf.d/omarchy-aliases.fish`: aliasy z Omarchy bashe (`ls`/`lt` přes eza, `..`, `g`, `cx`, …)
 - `conf.d/fedora-extras.fish`: zkratky git/uv/docker/claude, `cat`→bat, `find`→fd, `grep`→rg,
