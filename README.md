@@ -52,7 +52,7 @@ cat extras/kitty.conf >> ~/.config/kitty/kitty.conf
 
 - kurzor: tlustá čárka (3 pt), v klidu pomalu „dýchá“ (`2.0 ease-in-out`), při psaní svítí
 - vestavěná stopa kurzoru v barvě kurzoru, jen při skocích (`cursor_trail_start_threshold 2`)
-- průhledné pozadí 0.6; rozmazání tapety za kitty vypíná pravidlo Hyprlandu (`~/.config/hypr/hyprland.lua`):
+- průhledné pozadí 0.8; rozmazání tapety za kitty vypíná pravidlo Hyprlandu (`~/.config/hypr/hyprland.lua`):
   `o.window("^(kitty)$", { no_blur = true })`. Na slabším stroji (i5-2520M) to srazilo zátěž
   Hyprlandu z 15–25 % na ~2 % CPU.
 - ligatury se pod kurzorem rozpadnou, řádkování 115 %, myš se při psaní schová, kontrast WCAG AA
