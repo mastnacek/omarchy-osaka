@@ -20,6 +20,11 @@ for slot in ("day", "dawn", "dusk", "night"):
     cursor = colors.get("cursor_accent")
     if cursor:
         text = re.sub(r"^cursor .*$", f"cursor {cursor}", text, count=1, flags=re.M)
+    # záložky jako v linkarzu-omarchy: aktivní v akcentu, neaktivní tlumené
+    text += (f"\nactive_tab_foreground {colors['background']}\n"
+             f"inactive_tab_background {colors['lighter_background']}\n"
+             f"inactive_tab_foreground {colors['dark_foreground']}\n"
+             f"tab_bar_background {colors['darker_background']}\n")
     header = "# Vygenerováno tools/gen-kitty ze šablony Omarchy; kurzor = cursor_accent z colors.toml\n"
     open(f"{theme}/kitty.conf", "w").write(header + text)
     print(f"osaka-{slot}/kitty.conf  cursor {cursor}")
