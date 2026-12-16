@@ -11,62 +11,62 @@ function __project_banner --description "Zobraz banner projektu pri vstupu"
         set lang "RUST"
         set icon "🦀"
         set color "bryellow"
-        set ver (rustc --version 2>/dev/null | awk '{print $2}')
+        command -q rustc; and set ver (rustc --version 2>/dev/null | awk '{print $2}')
     else if test -f "$path/pyproject.toml" -o -f "$path/requirements.txt" -o -f "$path/setup.py"
         set lang "PYTHON"
         set icon ""
         set color "yellow"
-        set ver (python3 --version 2>/dev/null | awk '{print $2}')
+        command -q python3; and set ver (python3 --version 2>/dev/null | awk '{print $2}')
     else if test -f "$path/package.json"
         set lang "NODE"
         set icon ""
         set color "green"
-        set ver (node --version 2>/dev/null)
+        command -q node; and set ver (node --version 2>/dev/null)
     else if test -f "$path/go.mod"
         set lang "GO"
         set icon ""
         set color "cyan"
-        set ver (go version 2>/dev/null | awk '{print $3}' | sed 's/go//')
+        command -q go; and set ver (go version 2>/dev/null | awk '{print $3}' | sed 's/go//')
     else if test -f "$path/Gemfile"
         set lang "RUBY"
         set icon ""
         set color "red"
-        set ver (ruby --version 2>/dev/null | awk '{print $2}')
+        command -q ruby; and set ver (ruby --version 2>/dev/null | awk '{print $2}')
     else if test -f "$path/composer.json"
         set lang "PHP"
         set icon ""
         set color "magenta"
-        set ver (php --version 2>/dev/null | head -1 | awk '{print $2}')
+        command -q php; and set ver (php --version 2>/dev/null | head -1 | awk '{print $2}')
     else if test -f "$path/build.gradle" -o -f "$path/pom.xml"
         set lang "JAVA"
         set icon ""
         set color "brred"
-        set ver (java --version 2>/dev/null | head -1 | awk '{print $2}')
+        command -q java; and set ver (java --version 2>/dev/null | head -1 | awk '{print $2}')
     else if test -f "$path/pubspec.yaml"
         set lang "DART"
         set icon ""
         set color "brblue"
-        set ver (dart --version 2>/dev/null | awk '{print $4}')
+        command -q dart; and set ver (dart --version 2>/dev/null | awk '{print $4}')
     else if test -f "$path/Package.swift"
         set lang "SWIFT"
         set icon ""
         set color "bryellow"
-        set ver (swift --version 2>/dev/null | head -1 | awk '{print $4}')
+        command -q swift; and set ver (swift --version 2>/dev/null | head -1 | awk '{print $4}')
     else if test -f "$path/deno.json" -o -f "$path/deno.jsonc"
         set lang "DENO"
         set icon "🦕"
         set color "brwhite"
-        set ver (deno --version 2>/dev/null | head -1 | awk '{print $2}')
+        command -q deno; and set ver (deno --version 2>/dev/null | head -1 | awk '{print $2}')
     else if test -f "$path/zig.zon" -o -f "$path/build.zig"
         set lang "ZIG"
         set icon ""
         set color "bryellow"
-        set ver (zig version 2>/dev/null)
+        command -q zig; and set ver (zig version 2>/dev/null)
     else if test -f "$path/Makefile" -o -f "$path/CMakeLists.txt"
         set lang "C/C++"
         set icon ""
         set color "brblue"
-        set ver (gcc --version 2>/dev/null | head -1 | awk '{print $NF}')
+        command -q gcc; and set ver (gcc --version 2>/dev/null | head -1 | awk '{print $NF}')
     else
         return 0
     end
