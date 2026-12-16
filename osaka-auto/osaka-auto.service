@@ -1,0 +1,6 @@
+[Unit]
+Description=Motiv Osaka podle denní doby (slunce)
+
+[Service]
+Type=oneshot
+ExecStart=%h/Projects/omarchy/themes/osaka-auto/osaka-auto

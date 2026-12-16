@@ -1,0 +1,32 @@
+# Osaka – dusk, palety z github.com/mastnacek/velin-herdr
+mode = "dark"
+
+accent = "#8aadf4"
+selection = "#4b5a81"
+muted = "#4e5269"
+
+background = "#24273a"
+dark_background = "#1e2030"
+darker_background = "#12131d"
+lighter_background = "#363a4f"
+
+foreground = "#cad3f5"
+dark_foreground = "#8388a0"
+light_foreground = "#a5adcb"
+bright_foreground = "#cad3f5"
+
+red = "#ed8796"
+yellow = "#eed49f"
+orange = "#f5a97f"
+green = "#a6da95"
+cyan = "#8bd5ca"
+blue = "#8aadf4"
+magenta = "#c6a0f6"
+brown = "#875d46"
+
+bright_red = "#f1a1ad"
+bright_yellow = "#f2ddb4"
+bright_green = "#bae2ac"
+bright_cyan = "#a5ded6"
+bright_blue = "#a4bff6"
+bright_magenta = "#d3b5f8"

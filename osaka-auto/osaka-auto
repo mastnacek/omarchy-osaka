@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Motiv Osaka podle výšky slunce (pravidlo Auto z velin-herdr, shared/theme.js), s ohledem na ruční volbu.
+
+Fáze: nad -0,833° Den, pod -12° Noc, mezi tím Svítání (slunce stoupá) nebo Soumrak (klesá).
+Místo: OSAKA_LAT / OSAKA_LON (výchozí Praha).
+
+Ruční volba se pozná přes hook Omarchy theme-set (spouští se po každé změně motivu):
+  - ručně zvolený motiv Osaka (třeba Day v noci) platí do další změny fáze, pak Auto pokračuje;
+  - ručně zvolený jiný motiv Auto vypne; zapne ho znovu volba motivu Osaka nebo `osaka-auto on`.
+
+  osaka-auto            (časovač) přepne, je-li třeba
+  osaka-auto hook SLUG  (hook theme-set) zaznamená změnu motivu
+  osaka-auto on         zapne Auto a hned nastaví motiv podle slunce
+  osaka-auto off        vypne Auto
+  osaka-auto status     vypíše stav
+  osaka-auto --print    jen vypíše, který motiv má teď být
+"""
+import json, math, os, subprocess, sys, time
+from datetime import datetime, timezone
+
+SLOTS = ("day", "dawn", "dusk", "night")
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "osaka-auto.json")
+CURRENT = os.path.expanduser("~/.local/state/omarchy/current/theme.name")
+PENDING_TTL = 120  # s: tak dlouho čekáme na hook po vlastním přepnutí
+
+
+def slot(lat, lon, now):
+    day_of_year = now.timetuple().tm_yday
+    hours = now.hour + now.minute / 60 + now.second / 3600
+    g = 2 * math.pi / 365 * (day_of_year - 1 + (hours - 12) / 24)
+    decl = (0.006918 - 0.399912 * math.cos(g) + 0.070257 * math.sin(g) - 0.006758 * math.cos(2 * g)
+            + 0.000907 * math.sin(2 * g) - 0.002697 * math.cos(3 * g) + 0.00148 * math.sin(3 * g))
+    eqt = 229.18 * (0.000075 + 0.001868 * math.cos(g) - 0.032077 * math.sin(g)
+                    - 0.014615 * math.cos(2 * g) - 0.040849 * math.sin(2 * g))
+    ha = math.radians((hours * 60 + eqt + 4 * lon) / 4 - 180)
+    ha = (ha + math.pi) % (2 * math.pi) - math.pi
+    la = math.radians(lat)
+    cz = math.sin(la) * math.sin(decl) + math.cos(la) * math.cos(decl) * math.cos(ha)
+    elev = 90 - math.degrees(math.acos(max(-1.0, min(1.0, cz))))
+    if elev > -0.833:
+        return "day"
+    if elev < -12:
+        return "night"
+    return "dawn" if ha < 0 else "dusk"
+
+
+def slot_now():
+    lat = float(os.environ.get("OSAKA_LAT", "50.0755"))
+    lon = float(os.environ.get("OSAKA_LON", "14.4378"))
+    return slot(lat, lon, datetime.now(timezone.utc))
+
+
+def load():
+    try:
+        with open(STATE) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {"enabled": False}  # dokud se nezapne `osaka-auto on`
+
+
+def save(state):
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    tmp = STATE + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(state, f)
+    os.replace(tmp, STATE)
+
+
+def current_theme():
+    try:
+        with open(CURRENT) as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def apply(state, theme):
+    state["pending"] = {"theme": theme, "at": time.time()}
+    save(state)
+    subprocess.run(["omarchy", "theme", "set", theme], check=False)
+
+
+def tick():
+    state = load()
+    if not state.get("enabled", False):
+        return
+    now = slot_now()
+    hold = state.get("hold")
+    if hold:
+        if hold == now:
+            return  # ruční volba platí do další fáze
+        state.pop("hold", None)
+        save(state)
+    want = f"osaka-{now}"
+    if current_theme() != want:
+        apply(state, want)
+
+
+def hook(theme):
+    state = load()
+    pending = state.pop("pending", None)
+    if pending and pending.get("theme") == theme and time.time() - pending.get("at", 0) < PENDING_TTL:
+        save(state)  # naše vlastní přepnutí
+        return
+    if theme.startswith("osaka-"):
+        state["enabled"] = True
+        now = slot_now()
+        if theme == f"osaka-{now}":
+            state.pop("hold", None)
+        else:
+            state["hold"] = now
+    else:
+        state["enabled"] = False
+        state.pop("hold", None)
+    save(state)
+
+
+def status():
+    state = load()
+    now = slot_now()
+    if not state.get("enabled", False):
+        mode = "vypnuto (ručně zvolený jiný motiv)"
+    elif state.get("hold") == now:
+        mode = f"zapnuto, ruční volba drží do konce fáze {now}"
+    else:
+        mode = "zapnuto"
+    print(f"Auto: {mode}\nTeď: {current_theme()}\nPodle slunce: osaka-{now}")
+
+
+def main():
+    args = sys.argv[1:]
+    cmd = args[0] if args else "tick"
+    if cmd == "--print":
+        print(f"osaka-{slot_now()}")
+    elif cmd == "hook" and len(args) > 1:
+        hook(args[1])
+    elif cmd == "on":
+        state = load()
+        state["enabled"] = True
+        state.pop("hold", None)
+        save(state)
+        tick()
+    elif cmd == "off":
+        state = load()
+        state["enabled"] = False
+        state.pop("hold", None)
+        save(state)
+    elif cmd == "status":
+        status()
+    elif cmd == "tick":
+        tick()
+    else:
+        print(__doc__)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
