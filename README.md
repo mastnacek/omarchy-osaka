@@ -84,17 +84,17 @@ Fish jako shell v kitty (`shell /usr/bin/fish` v `extras/kitty.conf`), přihlaš
 - `conf.d/omarchy-theme.fish`: barvy zvýraznění z aktuálního motivu Omarchy (z linkarzu-omarchy),
   soubor motivu čte jednou bez dalších procesů
 - `conf.d/omarchy-aliases.fish`: aliasy z Omarchy bashe (`ls`/`lt` přes eza, `..`, `g`, `cx`, …)
-- `conf.d/fedora-extras.fish`: zkratky git/uv/docker/claude, `cat`→bat, `find`→fd, `grep`→rg,
+- `conf.d/fedora-extras.fish`: zkratky git/uv/docker/claude (`cl` = claude), `cat`→bat,
   `top`→btm, auto `.venv` (i ve vnořených složkách projektu), banner projektu při vstupu do kořene
   repa, emoji složky pro prompt (`$DIR_ICON`, počítá se jen při změně složky), `fh` nápověda,
   `rf` (`exec fish`)
 - `functions/`: `__project_banner` (figlet + emoji jazyka), `get_directory_icon` (emoji složky pro prompt),
-  `mkcd`, `sysinfo`, `pysetup`, `pyt`
-- `fish_plugins` (fisher): autopair.fish (párové závorky), done (upozornění na dlouhý příkaz),
+  `mkcd`, `pysetup` (uv `.venv`, i migrace ze starého `venv/`)
+- `fish_plugins` (fisher): autopair.fish (párové závorky),
   fzf.fish (Ctrl+R historie, Ctrl+Alt+F soubory, Ctrl+Alt+L git log, Ctrl+Alt+S git status)
 
 Starship (`extras/starship.toml` → `~/.config/starship.toml`): dvouřádkový prompt z dotfiles-wsl
-(`┌─ uživatel@stroj in 📁 cesta on 🌿 větev 📝 via 🦀 verze took ⏱️ at 🕐` / `└─ ❯`), barvy z terminálu,
+(`┌─ uživatel@stroj in 📁 cesta on 🌿 větev 📝 via 🦀 verze took ⏱️` / `└─ ❯`), barvy z terminálu,
 takže se mění s motivem. Prompt trvá ~12 ms, start fish ~50 ms (i5-2520M).
 
 ## Barva kurzoru

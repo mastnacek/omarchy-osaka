@@ -1,12 +1,9 @@
 # Převzato z Fedory (~/.config/fish/config.fish): zkratky, auto .venv, banner projektu, nápověda fh
 status is-interactive; or return
 
-# Soubory (ls/lt dělají aliasy v omarchy-aliases.fish)
-abbr -a ll 'eza -l --icons --git'
-abbr -a la 'eza -la --icons --git'
+# Soubory (ls/lsa/lt/lta dělají aliasy v omarchy-aliases.fish; fd a rg se píšou rovnou,
+# zkratky find→fd a grep→rg by kvůli jiné syntaxi rozbíjely zvyklé příkazy)
 command -q bat; and abbr -a cat bat
-command -q fd; and abbr -a find fd
-command -q rg; and abbr -a grep rg
 command -q btm; and abbr -a top btm
 
 # Git
@@ -34,7 +31,8 @@ abbr -a dps 'docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"'
 abbr -a dls 'docker images --format "table {{.Repository}}\t{{.Tag}}\t{{.Size}}"'
 
 # Claude Code
-alias cc claude
+# cl, ne cc: cc je překladač C
+alias cl claude
 alias ccc 'claude --continue'
 alias ccr 'claude --resume'
 alias ccy 'claude --dangerously-skip-permissions'
@@ -81,15 +79,15 @@ function fh --description "Nápověda: zkratky fish a kitty"
   === Fish zkratky & příkazy ===
 
   SOUBORY:
-    ls/ll/la/lt  - eza s ikonami        cat  - bat
-    find - fd    grep - rg    top - btm    yazi - správce souborů
+    ls/lsa/lt/lta - eza s ikonami       cat  - bat    top - btm
+    fd · rg      - hledání souborů a textu    yazi - správce souborů
     cd <část>    - zoxide (chytré cd)   mkcd <dir> - vytvoř a vstup
     ../.../....  - cd nahoru
 
   GIT:     g gs gl gco gp gpl ga gc gcm gcam gd gb
-  PYTHON:  pysetup (uv .venv) · pyt (pip -> uv) · py uvr uva uvs activate
+  PYTHON:  pysetup (uv .venv, i migrace z pip) · py uvr uva uvs activate
   DOCKER:  d dc dps dls
-  CLAUDE:  cc ccc ccr ccy · cx (Omarchy: čistá obrazovka + auto mód)
+  CLAUDE:  cl ccc ccr ccy · cx (Omarchy: čistá obrazovka + auto mód)
 
   KITTY:
     Ctrl+Shift+-      - rozdělit vodorovně     Ctrl+Shift+\\  - svisle
@@ -99,6 +97,6 @@ function fh --description "Nápověda: zkratky fish a kitty"
     Ctrl+Shift+A      - rozložení tall         Ctrl+Shift+T - nová záložka
     Ctrl+Shift+I      - historie v Neovimu     Ctrl+Shift+W - zavřít okno
 
-  SYSTÉM:  sysinfo · rf (nový fish s novou konfigurací) · fh (tato nápověda)
+  SYSTÉM:  fastfetch · rf (nový fish s novou konfigurací) · fh (tato nápověda)
 "
 end

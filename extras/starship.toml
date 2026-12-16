@@ -3,7 +3,7 @@
 
 format = """
 [┌─](bold yellow) $username[@](bold blue)$hostname[](bold white) in ${env_var.DIR_ICON}$directory$git_branch$git_status\
-$rust$java$kotlin$python$nodejs$golang$lua$c$cpp$bun$deno$docker_context$cmd_duration$jobs$memory_usage$battery$time
+$rust$java$kotlin$python$nodejs$golang$lua$c$cpp$bun$deno$docker_context$cmd_duration$jobs$memory_usage$battery
 [└─](bold yellow) $character"""
 
 add_newline = true
@@ -139,11 +139,6 @@ style = 'red bold'
 [[battery.display]]
 threshold = 70
 style = 'yellow bold'
-
-[time]
-disabled = false
-style = 'white'
-format = 'at [🕐 $time]($style) '
 
 [character]
 success_symbol = '[❯](bold green)'
