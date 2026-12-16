@@ -66,6 +66,22 @@ ln -sf $PWD/extras/pass_keys.py ~/.config/kitty/pass_keys.py
 Plamenná stopa jako u linkarzu (`custom_shaders cursor-trail-blaze`) je v souboru zakomentovaná:
 potřebuje `shader-slang` a na starším stroji prodlouží každý start kitty asi o 0,5 s.
 
+## Fish (`extras/fish/`)
+
+Fish jako shell v kitty (`shell /usr/bin/fish` v `extras/kitty.conf`), přihlašovací shell zůstává bash.
+
+- `config.fish`: Starship, zoxide jako `cd`, fzf (Ctrl+R, Ctrl+T), proměnné z Omarchy bashe
+- `conf.d/omarchy-theme.fish`: barvy zvýraznění z aktuálního motivu Omarchy (z linkarzu-omarchy)
+- `conf.d/omarchy-aliases.fish`: aliasy z Omarchy bashe (`ls`/`lt` přes eza, `..`, `g`, `cx`, …)
+- `conf.d/fedora-extras.fish`: zkratky git/uv/docker/claude, `cat`→bat, `find`→fd, `grep`→rg,
+  `top`→btm, auto `.venv`, banner projektu při vstupu do repa, `fh` nápověda, `rf` reload
+- `functions/`: `__project_banner` (figlet + emoji jazyka), `mkcd`, `sysinfo`, `pysetup`, `pyt`
+
+```sh
+omarchy pkg add fish starship zoxide fzf eza bat fd ripgrep uv figlet bottom yazi
+cp -r extras/fish/. ~/.config/fish/
+```
+
 ## Barva kurzoru
 
 Každý motiv má v `colors.toml` vlastní klíč `cursor_accent` (malinová z noční tapety v odstínu motivu:
