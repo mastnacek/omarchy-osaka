@@ -110,7 +110,7 @@ Fish jako shell v kitty (`shell /usr/bin/fish` v `extras/kitty.conf`), přihlaš
   `top`→btm, auto `.venv` (i ve vnořených složkách projektu), banner projektu při vstupu do kořene
   repa, emoji složky pro prompt (`$DIR_ICON`, počítá se jen při změně složky), `fh` nápověda,
   `rf` (`exec fish`)
-- `functions/`: `__project_banner` (figlet + emoji jazyka), `get_directory_icon` (emoji složky pro prompt),
+- `functions/`: `__project_banner` (předkreslený blokový nápis jazyka, verze a stav gitu: větev, ↑↓, připravené/změněné/nové, konflikty, stash, poslední commit; nápisy generuje `tools/gen-banner` přes toilet), `get_directory_icon` (emoji složky pro prompt),
   `mkcd`, `pysetup` (uv `.venv`, i migrace ze starého `venv/`)
 - `fish_plugins` (fisher): autopair.fish (párové závorky),
   fzf.fish (Ctrl+R historie, Ctrl+Alt+F soubory, Ctrl+Alt+L git log, Ctrl+Alt+S git status).

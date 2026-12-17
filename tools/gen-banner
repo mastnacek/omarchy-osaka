@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Vygeneruje extras/fish/functions/__project_banner.fish s předkreslenými nápisy jazyků.
+
+Použití: tools/gen-banner [písmo] [výstup]   (výchozí pagga; potřebuje toilet jen při generování)
+"""
+import os
+import subprocess, sys
+font = sys.argv[1] if len(sys.argv) > 1 else "pagga"
+out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "extras", "fish", "functions", "__project_banner.fish")
+# jazyk, soubory k detekci, ikona (Nerd Font), barva, příkaz na verzi
+LANGS = [
+    ("RUST",   ["Cargo.toml"], "\ue7a8", "bryellow", "rustc --version 2>/dev/null | string split ' ' | sed -n 2p"),
+    ("PYTHON", ["pyproject.toml", "requirements.txt", "setup.py"], "\ue73c", "yellow", "python3 --version 2>/dev/null | string split ' ' | sed -n 2p"),
+    ("NODE",   ["package.json"], "\ue718", "green", "node --version 2>/dev/null | string trim -l -c v"),
+    ("GO",     ["go.mod"], "\ue627", "cyan", "go env GOVERSION 2>/dev/null | string trim -l -c go"),
+    ("RUBY",   ["Gemfile"], "\ue739", "red", "ruby -e 'print RUBY_VERSION' 2>/dev/null"),
+    ("PHP",    ["composer.json"], "\ue73d", "magenta", "php -r 'echo PHP_VERSION;' 2>/dev/null"),
+    ("JAVA",   ["build.gradle", "build.gradle.kts", "pom.xml"], "\ue738", "brred", "java --version 2>/dev/null | head -1 | string split ' ' | sed -n 2p"),
+    ("DART",   ["pubspec.yaml"], "\ue798", "brblue", "dart --version 2>&1 | string match -rg 'version: (\\S+)'"),
+    ("SWIFT",  ["Package.swift"], "\ue755", "bryellow", "swift --version 2>/dev/null | string match -rg 'version (\\S+)' | head -1"),
+    ("DENO",   ["deno.json", "deno.jsonc"], "\ue7c0", "brwhite", "deno --version 2>/dev/null | head -1 | string split ' ' | sed -n 2p"),
+    ("ZIG",    ["build.zig", "build.zig.zon"], "\ue6a9", "bryellow", "zig version 2>/dev/null"),
+    ("C/C++",  ["CMakeLists.txt", "Makefile", "meson.build"], "\ue61d", "brblue", "gcc -dumpfullversion 2>/dev/null"),
+]
+cmd = {"RUST": "rustc", "PYTHON": "python3", "NODE": "node", "GO": "go", "RUBY": "ruby", "PHP": "php", "JAVA": "java",
+       "DART": "dart", "SWIFT": "swift", "DENO": "deno", "ZIG": "zig", "C/C++": "gcc"}
+
+def art(word):
+    t = subprocess.run(["toilet", "-f", font, word], capture_output=True, text=True, check=True).stdout
+    lines = [l.rstrip().replace("░", " ").rstrip() for l in t.splitlines()]
+    while lines and not lines[-1].strip(): lines.pop()
+    assert not any("'" in l or "\\" in l for l in lines), word
+    return lines
+
+f = []
+w = f.append
+w('# Vygenerováno z tools/gen-banner (toilet -f %s); nápisy jsou předkreslené, za běhu nic dalšího netřeba.' % font)
+w('function __project_banner --description "Banner projektu při vstupu do kořene repa: jazyk, verze, stav gitu"')
+w('    set -l path (pwd)')
+w('    set -l lang; set -l icon; set -l color; set -l ver; set -l art')
+first = True
+for name, files, icon, color, vcmd in LANGS:
+    cond = " -o ".join(f'-f "$path/{x}"' for x in files)
+    w(f'    {"if" if first else "else if"} test {cond}')
+    first = False
+    w(f'        set lang "{name}"; set icon "{icon}"; set color {color}')
+    w(f'        command -q {cmd[name]}; and set ver ({vcmd})')
+    w('        set art ' + " ".join(f"'{l}'" for l in art(name)))
+w('    else')
+w('        return 0')
+w('    end')
+w(r'''
+    echo
+    set_color $color
+    printf '  %s\n' $art
+    set_color normal
+
+    # projekt · verze · .venv
+    set_color --bold $color; printf '  %s ' $icon; set_color normal
+    set_color --bold brwhite; printf '%s' (basename $path); set_color normal
+    test -n "$ver"; and begin; set_color brblack; printf ' · %s %s' (string lower -- $lang) $ver; set_color normal; end
+    test -d "$path/.venv"; and begin; set_color green; printf ' · .venv'; set_color normal; end
+    echo
+
+    __project_banner_git $path
+    echo
+end
+
+function __project_banner_git --argument-names path
+    # jeden git status: větev, ↑↓ proti upstreamu, stash, soubory
+    set -l st (git -C $path status --porcelain=v2 --branch --show-stash 2>/dev/null); or return
+    set -l head; set -l oid; set -l upstream
+    set -l ahead 0; set -l behind 0; set -l stash 0
+    set -l staged 0; set -l changed 0; set -l untracked 0; set -l conflicts 0
+    for l in $st
+        switch $l
+            case '# branch.head *'
+                set head (string sub -s 15 -- $l)
+            case '# branch.oid *'
+                set oid (string sub -s 14 -l 7 -- $l)
+            case '# branch.upstream *'
+                set upstream (string sub -s 19 -- $l)
+            case '# branch.ab *'
+                set -l ab (string split ' ' -- $l)
+                set ahead (string sub -s 2 -- $ab[3]); set behind (string sub -s 2 -- $ab[4])
+            case '# stash *'
+                set stash (string split ' ' -- $l)[3]
+            case '1 *' '2 *'
+                set -l xy (string sub -s 3 -l 2 -- $l)
+                test (string sub -l 1 -- $xy) != .; and set staged (math $staged + 1)
+                test (string sub -s 2 -l 1 -- $xy) != .; and set changed (math $changed + 1)
+            case 'u *'
+                set conflicts (math $conflicts + 1)
+            case '? *'
+                set untracked (math $untracked + 1)
+        end
+    end
+
+    set_color magenta; printf '  \uf418 '
+    if test "$head" = "(detached)"
+        set_color --bold red; printf 'odpojený HEAD %s' $oid
+    else
+        set_color --bold magenta; printf '%s' $head
+    end
+    set_color normal
+    if test -z "$upstream"
+        set_color brblack; printf ' (bez upstreamu)'
+    else
+        test $ahead -gt 0; and begin; set_color green; printf ' ↑%s' $ahead; end
+        test $behind -gt 0; and begin; set_color yellow; printf ' ↓%s' $behind; end
+    end
+    set_color normal
+
+    set -l parts
+    test $conflicts -gt 0; and set -a parts (set_color --bold red)"!$conflicts konflikt"(set_color normal)
+    test $staged -gt 0; and set -a parts (set_color green)"+$staged připraveno"(set_color normal)
+    test $changed -gt 0; and set -a parts (set_color yellow)"●$changed změněno"(set_color normal)
+    test $untracked -gt 0; and set -a parts (set_color brblack)"?$untracked nové"(set_color normal)
+    test $stash -gt 0; and set -a parts (set_color cyan)"≡$stash stash"(set_color normal)
+    test (count $parts) -eq 0; and set parts (set_color green)"✓ čisto"(set_color normal)
+    set_color brblack; printf ' · '; set_color normal
+    printf '%s' (string join (set_color brblack)' · '(set_color normal) $parts)
+    echo
+
+    # poslední commit: kdy a co
+    set -l last (git -C $path log -1 --format='%ct%x1f%s' 2>/dev/null)
+    set_color brblack
+    if test -z "$last"
+        printf '    zatím žádný commit\n'
+    else
+        set -l p (string split \x1f -- $last)
+        set -l age (math (date +%s) - $p[1])
+        set -l when
+        if test $age -lt 60; set when 'právě teď'
+        else if test $age -lt 3600; set when 'před '(math -s0 $age / 60)' min'
+        else if test $age -lt 86400; set when 'před '(math -s0 $age / 3600)' h'
+        else if test $age -lt 172800; set when 'včera'
+        else if test $age -lt 2592000; set when 'před '(math -s0 $age / 86400)' dny'
+        else; set when 'před '(math -s0 $age / 2592000)' měs.'
+        end
+        set -l room (math $COLUMNS - (string length -- "    $when: ") - 2)
+        test $room -lt 10; and set room 10
+        printf '    %s: ' $when; set_color normal
+        printf '%s\n' (string shorten -m $room -- $p[2])
+    end
+    set_color normal
+end''')
+open(out, "w").write("\n".join(f) + "\n")
