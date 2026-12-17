@@ -48,7 +48,7 @@ Ruční volba vydrží nejvýš 20 hodin, takže ji nepodrží uspání přes ce
 
 **Noční světlo.** Motivy ladí s oblohou (teplé svítání, modrá hodinka za soumraku), o modré světlo
 večer se proto stará noční světlo Omarchy (`hyprsunset`) pro celou obrazovku: Day a Dawn vypnuté
-(ráno modrá pomáhá probudit se), Dusk 4500 K, Night 4000 K. Mění se jen při změně fáze a při
+(ráno modrá pomáhá probudit se), po západu slunce (Dusk, Night) 3000 K. Mění se jen při změně fáze a při
 `osaka on`; ruční `omarchy toggle nightlight` tak vydrží do další fáze. Nechat ho na pokoji:
 `OSAKA_NIGHTLIGHT=off` (pro časovač přes `systemctl --user edit osaka-auto.service`).
 
@@ -63,17 +63,16 @@ OSAKA_LON=14.44
 **Motiv a noční světlo podle světla v místnosti.** Má-li zařízení kameru (`v4l2-ctl --info`: Video Capture),
 poslouží jako světelné čidlo a měří při každé kontrole časovače; bez kamery platí jen slunce.
 `osaka svetlo` změří hned, `osaka svetlo zap|vyp` rozhodne ručně (přednost před rozpoznáním kamery).
-Místnost řídí motiv oběma směry, noční světlo po setmění nikdy úplně nevypne:
+Místnost řídí motiv oběma směry; noční světlo po západu slunce řídí jen slunce:
 
 | Místnost | Ve dne (slunce Day/Dawn) | Večer (slunce Dusk/Night) |
 | --- | --- | --- |
-| světlo (okno, lampa) | Day, noční světlo vypnuté | Day, 5000 K → 4000 K |
-| šero | Dawn, vypnuté | Dusk, 4500 K → 3500 K |
+| světlo (okno, lampa) | Day, noční světlo vypnuté | Day, 3000 K |
+| šero | Dawn, vypnuté | Dusk, 3000 K |
 | tma | Night, 3000 K | Night, 3000 K |
 
-Večer s rozsvíceno tak obrazovka ladí s místností, ale modrou ubírá (po setmění tlumí melatonin
-i v rozsvícené místnosti). Mezi 20:00 a 22:00 se rozsvíceno i šero plynule oteplí o dalších 1000 K
-(po 100 K) a tak zůstane do rána: čím blíž spánku, tím méně modré. Jas displeje se nemění. Měření trvá ~4 s (kontrolka kamery svítí),
+Večer s rozsvíceno tak motiv ladí s místností, ale teplota barev je po západu slunce vždy 3000 K:
+modrá z obrazovky po setmění tlumí melatonin i v rozsvícené místnosti. Jas displeje se nemění. Měření trvá ~4 s (kontrolka kamery svítí),
 čte přímo přes V4L2 v rozlišení 160×120 (`v4l2-ctl` z `v4l-utils`, ~0,1 s procesoru, při automatice ~0,2 % jádra),
 snímky se neukládají, z obrazu se spočítá jen průměrný jas a podíl černých a přepálených bodů.
 Měření platí 5 min (obsazená kamera = zpět podle slunce). Kamera nemá ruční expozici, takže rozliší

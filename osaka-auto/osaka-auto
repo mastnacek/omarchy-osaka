@@ -5,7 +5,7 @@ Fáze: nad -0,833° Den, pod -12° Noc, mezi tím Svítání (slunce stoupá) ne
 Místo: OSAKA_LAT / OSAKA_LON, nebo soubor ~/.config/osaka-auto/place.conf se stejnými řádky
 (OSAKA_LAT=50.08), mimo repozitář; výchozí Praha.
 
-Noční světlo (hyprsunset) podle fáze: Day a Dawn vypnuté, Dusk 4500 K, Night 4000 K; nastaví se
+Noční světlo (hyprsunset) podle slunce: Day a Dawn vypnuté, po západu (Dusk, Night) 3000 K; nastaví se
 jen při změně fáze a při `on`, ruční přepnutí tak drží do další fáze. OSAKA_NIGHTLIGHT=off ho nechá být.
 
 Ruční volba se pozná přes hook Omarchy theme-set (spouští se po každé změně motivu):
@@ -43,7 +43,7 @@ PENDING_TTL = 120  # s: tak dlouho čekáme na hook po vlastním přepnutí
 HOLD_MAX = 20 * 3600  # s: ruční volba nepřežije den (třeba uspání přes celý den až do další noci)
 # Noční světlo (hyprsunset) podle fáze, v kelvinech; None = vypnuto. Ráno bez filtru (modrá
 # pomáhá probudit se), večer a v noci teplé. 4000 K je i hodnota přepínače Omarchy.
-NIGHTLIGHT = {"day": None, "dawn": None, "dusk": 4500, "night": 4000}
+NIGHTLIGHT = {"day": None, "dawn": None, "dusk": 3000, "night": 3000}   # po západu kvůli melatoninu
 NEUTRAL_TEMP = 6500  # tak hyprsunset hlásí vypnuto (jako omarchy-toggle-nightlight)
 
 
@@ -191,12 +191,12 @@ def ensure_auto_link(now):
 CAMERA = "/dev/video0"
 LIGHT_TTL = 5 * 60                                      # měření platí 5 min (automatika měří každou minutu)
 EVENING = ("dusk", "night")                             # slunce zapadlo: noční světlo nikdy úplně nevypínat
-# (motiv, noční světlo v K nebo None) podle světla v místnosti; večer s rozsvíceno světlý Day,
-# ale jemných 5000 K: modrá z obrazovky po setmění tlumí melatonin i v rozsvícené místnosti
+# (motiv, noční světlo v K nebo None) podle světla v místnosti. Večer řídí noční světlo jen slunce
+# (3000 K i v rozsvícené místnosti: modrá z obrazovky po setmění tlumí melatonin), kamera jen motiv.
 ROOM = {
-    "světlo": {"den": ("day", None), "večer": ("day", 5000)},
-    "šero":   {"den": ("dawn", None), "večer": ("dusk", 4500)},
-    "tma":    {"den": ("night", 3000), "večer": ("night", 3000)},   # tma: jako žárovka
+    "světlo": {"den": ("day", None), "večer": ("day", NIGHTLIGHT["night"])},
+    "šero":   {"den": ("dawn", None), "večer": ("dusk", NIGHTLIGHT["night"])},
+    "tma":    {"den": ("night", 3000), "večer": ("night", NIGHTLIGHT["night"])},   # tma i ve dne jako žárovka
 }
 
 
@@ -286,31 +286,12 @@ def light_level(state):
     return None
 
 
-# Večer se rozsvícená místnost i šero postupně oteplují: do 20:00 hodnota z ROOM, do 22:00
-# plynule o WARM_DROP K níž, pak (i po půlnoci až do rána) nejníž. Tma má rovnou 3000 K.
-WARM_FROM, WARM_TO, WARM_DROP = 20, 22, 1000
-
-
-def evening_temp(base, level, clock=None):
-    if base is None or level == "tma":
-        return base
-    t = clock or datetime.now()
-    h = t.hour + t.minute / 60
-    if h < 12:                      # po půlnoci až do rána
-        h = 24
-    k = min(1.0, max(0.0, (h - WARM_FROM) / (WARM_TO - WARM_FROM)))
-    return int(round((base - k * WARM_DROP) / 100) * 100)
-
-
 def plan(state, now):
     """(fáze motivu, noční světlo v K nebo None): podle světla v místnosti, není-li měření, podle slunce."""
     level = light_level(state)
     if level is None:
         return now, NIGHTLIGHT[now]
-    if now in EVENING:
-        slot_, temp = ROOM[level]["večer"]
-        return slot_, evening_temp(temp, level)
-    return ROOM[level]["den"]
+    return ROOM[level]["večer" if now in EVENING else "den"]
 
 
 def effective_slot(state, now):
@@ -568,8 +549,7 @@ def print_help():
     section("NOČNÍ SVĚTLO", "hyprsunset, mění se při změně fáze nebo světla v místnosti")
     add("    " + "   ".join(f"{phase(ph)} {c('2', f'{NIGHTLIGHT[ph]} K' if NIGHTLIGHT[ph] else 'vypnuté')}"
                             for ph in ("dawn", "day", "dusk", "night")))
-    add(f"    {c('2', 's kamerou podle místnosti: večer rozsvíceno → Day + 5000 K, šero → Dusk + 4500 K, tma → Night + 3000 K')}")
-    add(f"    {c('2', 'večer se rozsvíceno i šero od 20:00 do 22:00 oteplí o dalších 1000 K (5000 → 4000, 4500 → 3500)')}")
+    add(f"    {c('2', 'po západu slunce vždy 3000 K, i v rozsvícené místnosti (melatonin); ve dne jen ve tmě')}")
     add(f"    {c('2', 'ruční přepnutí (omarchy toggle nightlight) drží do další fáze; nepoužívat:')} "
         f"{c('36', 'OSAKA_NIGHTLIGHT=off')}")
     add("")
