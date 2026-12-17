@@ -225,6 +225,11 @@ def light_on(state):
     return has_camera() if choice is None else bool(choice)
 
 
+# Nastavení obrazu kamery, se kterým je měření kalibrované. Kamera je mezi měřeními může
+# ztratit (odpojení, jiná aplikace), takže se nastaví před každým měřením.
+CAMERA_CTRLS = "brightness=19,contrast=9,gamma=100,backlight_compensation=1,power_line_frequency=1"  # 1 = 50 Hz (síť v ČR)
+
+
 def measure_light():
     """Změří světlo kamerou; vrátí dict (jas, cerne, prepalene, uroven) nebo None, je-li kamera obsazená.
 
@@ -233,6 +238,7 @@ def measure_light():
     """
     w, h, skip, keep = 320, 240, 35, 5
     try:
+        subprocess.run(["v4l2-ctl", "-d", CAMERA, f"--set-ctrl={CAMERA_CTRLS}"], capture_output=True, timeout=5)
         out = subprocess.run(["v4l2-ctl", "-d", CAMERA, f"--set-fmt-video=width={w},height={h},pixelformat=YUYV",
                               "--set-parm=10", "--stream-mmap", f"--stream-skip={skip}", f"--stream-count={keep}",
                               "--stream-to=-"], capture_output=True, timeout=20).stdout
