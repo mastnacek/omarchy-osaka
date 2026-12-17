@@ -2,7 +2,8 @@
 """Motiv Osaka podle výšky slunce (pravidlo Auto z velin-herdr, shared/theme.js), s ohledem na ruční volbu.
 
 Fáze: nad -0,833° Den, pod -12° Noc, mezi tím Svítání (slunce stoupá) nebo Soumrak (klesá).
-Místo: OSAKA_LAT / OSAKA_LON (výchozí Praha).
+Místo: OSAKA_LAT / OSAKA_LON, nebo soubor ~/.config/osaka-auto/place.conf se stejnými řádky
+(OSAKA_LAT=50.08), mimo repozitář; výchozí Praha.
 
 Noční světlo (hyprsunset) podle fáze: Day a Dawn vypnuté, Dusk 4500 K, Night 4000 K; nastaví se
 jen při změně fáze a při `on`, ruční přepnutí tak drží do další fáze. OSAKA_NIGHTLIGHT=off ho nechá být.
@@ -66,9 +67,25 @@ def slot(lat, lon, now):
     return "dawn" if ha < 0 else "dusk"
 
 
+PLACE = os.path.expanduser("~/.config/osaka-auto/place.conf")
+
+
+def place():
+    """(šířka, délka): proměnné prostředí, jinak place.conf (soukromé, mimo repozitář), jinak Praha."""
+    conf = {}
+    try:
+        for line in open(PLACE):
+            if "=" in line and not line.lstrip().startswith("#"):
+                k, v = line.split("=", 1)
+                conf[k.strip()] = v.split("#")[0].strip()
+    except OSError:
+        pass
+    get = lambda k, d: os.environ.get(k) or conf.get(k) or d
+    return float(get("OSAKA_LAT", "50.0755")), float(get("OSAKA_LON", "14.4378"))
+
+
 def slot_now():
-    lat = float(os.environ.get("OSAKA_LAT", "50.0755"))
-    lon = float(os.environ.get("OSAKA_LON", "14.4378"))
+    lat, lon = place()
     return slot(lat, lon, datetime.now(timezone.utc))
 
 
@@ -179,7 +196,7 @@ EVENING = ("dusk", "night")                             # slunce zapadlo: nočn�
 ROOM = {
     "světlo": {"den": ("day", None), "večer": ("day", 5000)},
     "šero":   {"den": ("dawn", None), "večer": ("dusk", 4500)},
-    "tma":    {"den": ("night", 4000), "večer": ("night", 4000)},
+    "tma":    {"den": ("night", 3000), "večer": ("night", 3000)},   # tma: jako žárovka
 }
 
 
@@ -236,7 +253,7 @@ def measure_light():
     Čte přímo přes V4L2 (v4l2-ctl z v4l-utils): ~0,03 s procesoru místo ~0,7 s s ffmpeg,
     jehož cena byla hlavně ve spuštění. 10 snímků/s, 35 na ustálení expozice (~3,5 s), 5 se změří.
     """
-    w, h, skip, keep = 320, 240, 35, 5
+    w, h, skip, keep = 160, 120, 35, 5   # na průměr a podíly stačí nejmenší (320×240 dává ±1 bod)
     try:
         subprocess.run(["v4l2-ctl", "-d", CAMERA, f"--set-ctrl={CAMERA_CTRLS}"], capture_output=True, timeout=5)
         out = subprocess.run(["v4l2-ctl", "-d", CAMERA, f"--set-fmt-video=width={w},height={h},pixelformat=YUYV",
@@ -269,12 +286,31 @@ def light_level(state):
     return None
 
 
+# Večer se rozsvícená místnost i šero postupně oteplují: do 20:00 hodnota z ROOM, do 22:00
+# plynule o WARM_DROP K níž, pak (i po půlnoci až do rána) nejníž. Tma má rovnou 3000 K.
+WARM_FROM, WARM_TO, WARM_DROP = 20, 22, 1000
+
+
+def evening_temp(base, level, clock=None):
+    if base is None or level == "tma":
+        return base
+    t = clock or datetime.now()
+    h = t.hour + t.minute / 60
+    if h < 12:                      # po půlnoci až do rána
+        h = 24
+    k = min(1.0, max(0.0, (h - WARM_FROM) / (WARM_TO - WARM_FROM)))
+    return int(round((base - k * WARM_DROP) / 100) * 100)
+
+
 def plan(state, now):
     """(fáze motivu, noční světlo v K nebo None): podle světla v místnosti, není-li měření, podle slunce."""
     level = light_level(state)
     if level is None:
         return now, NIGHTLIGHT[now]
-    return ROOM[level]["večer" if now in EVENING else "den"]
+    if now in EVENING:
+        slot_, temp = ROOM[level]["večer"]
+        return slot_, evening_temp(temp, level)
+    return ROOM[level]["den"]
 
 
 def effective_slot(state, now):
@@ -532,7 +568,8 @@ def print_help():
     section("NOČNÍ SVĚTLO", "hyprsunset, mění se při změně fáze nebo světla v místnosti")
     add("    " + "   ".join(f"{phase(ph)} {c('2', f'{NIGHTLIGHT[ph]} K' if NIGHTLIGHT[ph] else 'vypnuté')}"
                             for ph in ("dawn", "day", "dusk", "night")))
-    add(f"    {c('2', 's kamerou podle místnosti: večer rozsvíceno → Day + 5000 K, šero → Dusk + 4500 K, tma → Night + 4000 K')}")
+    add(f"    {c('2', 's kamerou podle místnosti: večer rozsvíceno → Day + 5000 K, šero → Dusk + 4500 K, tma → Night + 3000 K')}")
+    add(f"    {c('2', 'večer se rozsvíceno i šero od 20:00 do 22:00 oteplí o dalších 1000 K (5000 → 4000, 4500 → 3500)')}")
     add(f"    {c('2', 'ruční přepnutí (omarchy toggle nightlight) drží do další fáze; nepoužívat:')} "
         f"{c('36', 'OSAKA_NIGHTLIGHT=off')}")
     add("")

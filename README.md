@@ -52,6 +52,14 @@ večer se proto stará noční světlo Omarchy (`hyprsunset`) pro celou obrazovk
 `osaka on`; ruční `omarchy toggle nightlight` tak vydrží do další fáze. Nechat ho na pokoji:
 `OSAKA_NIGHTLIGHT=off` (pro časovač přes `systemctl --user edit osaka-auto.service`).
 
+**Místo.** Fáze se počítají ze souřadnic, výchozí je Praha. Vlastní místo patří do
+`~/.config/osaka-auto/place.conf` (mimo repozitář, platí pro časovač i terminál):
+
+```
+OSAKA_LAT=50.08
+OSAKA_LON=14.44
+```
+
 **Motiv a noční světlo podle světla v místnosti.** Má-li zařízení kameru (`v4l2-ctl --info`: Video Capture),
 poslouží jako světelné čidlo a měří při každé kontrole časovače; bez kamery platí jen slunce.
 `osaka svetlo` změří hned, `osaka svetlo zap|vyp` rozhodne ručně (přednost před rozpoznáním kamery).
@@ -59,13 +67,14 @@ Místnost řídí motiv oběma směry, noční světlo po setmění nikdy úpln�
 
 | Místnost | Ve dne (slunce Day/Dawn) | Večer (slunce Dusk/Night) |
 | --- | --- | --- |
-| světlo (okno, lampa) | Day, noční světlo vypnuté | Day, jemných 5000 K |
-| šero | Dawn, vypnuté | Dusk, 4500 K |
-| tma | Night, 4000 K | Night, 4000 K |
+| světlo (okno, lampa) | Day, noční světlo vypnuté | Day, 5000 K → 4000 K |
+| šero | Dawn, vypnuté | Dusk, 4500 K → 3500 K |
+| tma | Night, 3000 K | Night, 3000 K |
 
 Večer s rozsvíceno tak obrazovka ladí s místností, ale modrou ubírá (po setmění tlumí melatonin
-i v rozsvícené místnosti). Jas displeje se nemění. Měření trvá ~4 s (kontrolka kamery svítí),
-čte přímo přes V4L2 (`v4l2-ctl` z `v4l-utils`, ~0,1 s procesoru, při automatice ~0,2 % jádra),
+i v rozsvícené místnosti). Mezi 20:00 a 22:00 se rozsvíceno i šero plynule oteplí o dalších 1000 K
+(po 100 K) a tak zůstane do rána: čím blíž spánku, tím méně modré. Jas displeje se nemění. Měření trvá ~4 s (kontrolka kamery svítí),
+čte přímo přes V4L2 v rozlišení 160×120 (`v4l2-ctl` z `v4l-utils`, ~0,1 s procesoru, při automatice ~0,2 % jádra),
 snímky se neukládají, z obrazu se spočítá jen průměrný jas a podíl černých a přepálených bodů.
 Měření platí 5 min (obsazená kamera = zpět podle slunce). Kamera nemá ruční expozici, takže rozliší
 spolehlivě tři stavy (kalibrace: den obraz 106–157 s přepálenými body, kapesník 38–74, prst 0–22; tma pod 30; šero pod 110, i se světlým oknem v záběru, je-li aspoň 25 % černých bodů). Před každým měřením nastaví kameře stejné hodnoty obrazu (jas 19, kontrast 9, gama 100, kompenzace protisvětla 1, síť 50 Hz proti blikání pod lampou), se kterými je kalibrace dělaná, aby je jiná aplikace nebo odpojení kamery nerozhodilo.
