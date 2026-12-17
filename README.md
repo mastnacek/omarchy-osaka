@@ -52,14 +52,22 @@ večer se proto stará noční světlo Omarchy (`hyprsunset`) pro celou obrazovk
 `osaka on`; ruční `omarchy toggle nightlight` tak vydrží do další fáze. Nechat ho na pokoji:
 `OSAKA_NIGHTLIGHT=off` (pro časovač přes `systemctl --user edit osaka-auto.service`).
 
-**Motiv podle světla v místnosti** (volitelné). Kamera laptopu poslouží jako světelné čidlo:
-`osaka svetlo` jednou změří, `osaka svetlo zap|vyp` měří při každé kontrole časovače (výchozí vypnuto).
-Světlo motiv jen ztmaví, nikdy nezesvětlí: platí tmavší z fáze podle slunce a stropu podle místnosti
-(šero → nejvýš Dawn, tma → Night), takže zatažené žaluzie ve dne dají tmavý motiv a lampa večer
-nezapne světlý Day. Jas displeje ani noční světlo se nemění. Měření trvá ~4 s (kontrolka kamery svítí),
+**Motiv a noční světlo podle světla v místnosti.** Má-li zařízení kameru (`v4l2-ctl --info`: Video Capture),
+poslouží jako světelné čidlo a měří při každé kontrole časovače; bez kamery platí jen slunce.
+`osaka svetlo` změří hned, `osaka svetlo zap|vyp` rozhodne ručně (přednost před rozpoznáním kamery).
+Místnost řídí motiv oběma směry, noční světlo po setmění nikdy úplně nevypne:
+
+| Místnost | Ve dne (slunce Day/Dawn) | Večer (slunce Dusk/Night) |
+| --- | --- | --- |
+| světlo (okno, lampa) | Day, noční světlo vypnuté | Day, jemných 5000 K |
+| šero | Dawn, vypnuté | Dusk, 4500 K |
+| tma | Night, 4000 K | Night, 4000 K |
+
+Večer s rozsvíceno tak obrazovka ladí s místností, ale modrou ubírá (po setmění tlumí melatonin
+i v rozsvícené místnosti). Jas displeje se nemění. Měření trvá ~4 s (kontrolka kamery svítí),
 čte přímo přes V4L2 (`v4l2-ctl` z `v4l-utils`, ~0,1 s procesoru, při automatice ~0,04 % jádra),
 snímky se neukládají, z obrazu se spočítá jen průměrný jas a podíl černých a přepálených bodů.
-Měření platí 15 min; `osaka on` ruční měření zahodí. Kamera nemá ruční expozici, takže rozliší
+Měření platí 15 min (obsazená kamera = zpět podle slunce). Kamera nemá ruční expozici, takže rozliší
 spolehlivě tři stavy (kalibrace: den obraz 106–157 s přepálenými body, kapesník 38–74, dlaň 0–5).
 
 Časovač systemd kontroluje každých 5 minut podle hodin (`OnCalendar`, po probuzení z uspání hned)

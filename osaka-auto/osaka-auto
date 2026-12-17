@@ -13,8 +13,8 @@ Ruční volba se pozná přes hook Omarchy theme-set (spouští se po každé zm
 
   osaka-auto            z časovače přepne, je-li třeba; ručně z terminálu = on
   (výběr motivů)        položka „Osaka Auto“ = on (symlink na motiv podle slunce)
-  osaka svetlo          změří světlo kamerou; motiv jen ztmaví (šero → nejvýš Dawn, tma → Night)
-  osaka svetlo zap|vyp  totéž automaticky při každé kontrole časovače (výchozí vypnuto)
+  osaka svetlo          změří světlo kamerou, nastaví motiv i noční světlo podle místnosti
+  osaka svetlo zap|vyp  podle světla při každé kontrole / jen podle slunce (výchozí: je-li kamera)
   osaka-auto hook SLUG  (hook theme-set) zaznamená změnu motivu
   osaka-auto on         zapne Auto a hned nastaví motiv podle slunce
   osaka-auto off        vypne Auto
@@ -137,13 +137,15 @@ def set_nightlight(temp):
 
 
 def nightlight(state, now, force=False):
-    """Noční světlo podle fáze, jen při změně fáze (ruční přepnutí drží do další fáze)."""
+    """Noční světlo podle fáze a světla v místnosti, jen při změně (ruční přepnutí drží do další změny)."""
     if not nightlight_enabled():
         return
-    if not force and state.get("nightlight_phase") == now:
+    temp = plan(state, now)[1]
+    key = f"{now}:{temp or 'off'}"
+    if not force and state.get("nightlight_phase") == key:
         return
-    set_nightlight(NIGHTLIGHT[now])
-    state["nightlight_phase"] = now
+    set_nightlight(temp)
+    state["nightlight_phase"] = key
     save(state)
 
 
@@ -169,9 +171,33 @@ def ensure_auto_link(now):
 # Snímky se neukládají, z obrazu se spočítají jen čísla. Světlo motiv jen ztmaví, nikdy
 # nezesvětlí: platí tmavší z (fáze podle slunce, strop podle světla). Jas displeje se nemění.
 CAMERA = "/dev/video0"
-DARKNESS = ["day", "dawn", "dusk", "night"]            # od nejsvětlejšího motivu po nejtmavší
-LIGHT_CAP = {"světlo": "day", "šero": "dawn", "tma": "night"}
 LIGHT_TTL = 15 * 60                                     # měření platí 15 min (automatika měří každých 5)
+EVENING = ("dusk", "night")                             # slunce zapadlo: noční světlo nikdy úplně nevypínat
+# (motiv, noční světlo v K nebo None) podle světla v místnosti; večer s rozsvíceno světlý Day,
+# ale jemných 5000 K: modrá z obrazovky po setmění tlumí melatonin i v rozsvícené místnosti
+ROOM = {
+    "světlo": {"den": ("day", None), "večer": ("day", 5000)},
+    "šero":   {"den": ("dawn", None), "večer": ("dusk", 4500)},
+    "tma":    {"den": ("night", 4000), "večer": ("night", 4000)},
+}
+
+
+def has_camera():
+    """Má zařízení kameru, která umí snímat? (v4l2-ctl --info: Video Capture)"""
+    if not os.path.exists(CAMERA):
+        return False
+    try:
+        info = subprocess.run(["v4l2-ctl", "-d", CAMERA, "--info"], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    caps = info.split("Device Caps", 1)[-1]
+    return "Video Capture" in caps
+
+
+def light_on(state):
+    """Řídit motiv světlem? Ruční volba (osaka svetlo zap/vyp) má přednost, jinak podle toho, je-li kamera."""
+    choice = state.get("light_auto")
+    return has_camera() if choice is None else bool(choice)
 
 
 def measure_light():
@@ -212,12 +238,16 @@ def light_level(state):
     return None
 
 
-def effective_slot(state, now):
-    """Fáze motivu: tmavší z fáze podle slunce a stropu podle světla v místnosti."""
+def plan(state, now):
+    """(fáze motivu, noční světlo v K nebo None): podle světla v místnosti, není-li měření, podle slunce."""
     level = light_level(state)
     if level is None:
-        return now
-    return max(now, LIGHT_CAP[level], key=DARKNESS.index)
+        return now, NIGHTLIGHT[now]
+    return ROOM[level]["večer" if now in EVENING else "den"]
+
+
+def effective_slot(state, now):
+    return plan(state, now)[0]
 
 
 def light_measure_store():
@@ -233,7 +263,11 @@ def light_measure_store():
 
 def light_text():
     state = load()
-    mode = "automaticky (měří každých 5 min)" if state.get("light_auto") else "vypnuto (osaka svetlo zap)"
+    choice = state.get("light_auto")
+    if choice is None:
+        mode = "automaticky, kamera nalezena (měří každých 5 min)" if has_camera() else "vypnuto, kamera není"
+    else:
+        mode = "zapnuto ručně (měří každých 5 min)" if choice else "vypnuto ručně (osaka svetlo zap)"
     last = state.get("light")
     if last:
         t = datetime.fromtimestamp(last["at"]).strftime("%H:%M")
@@ -245,7 +279,7 @@ def light_text():
 def tick(force_nightlight=False):
     state = load()
     now = slot_now()
-    if state.get("light_auto") and state.get("enabled", False):
+    if state.get("enabled", False) and light_on(state):
         light_measure_store()
         state = load()
     ensure_auto_link(effective_slot(state, now))
@@ -277,7 +311,7 @@ def turn_on():
     state.pop("pending", None)
     state["enabled"] = True
     clear_hold(state)
-    if not state.get("light_auto"):
+    if not light_on(state):
         state.pop("light", None)  # ruční měření světla zahodit: hned zpět podle slunce
     save(state)
     tick(force_nightlight=True)
@@ -343,8 +377,8 @@ def nightlight_text(now):
     have = "vypnuto" if temp is None or temp >= 6000 else f"{temp} K"
     if not nightlight_enabled():
         return f"{have} (Osaka ho neřídí, OSAKA_NIGHTLIGHT=off)"
-    want = NIGHTLIGHT[now]
-    return f"{have} (podle fáze {now}: {f'{want} K' if want else 'vypnuto'})"
+    want = plan(load(), now)[1]
+    return f"{have} (podle fáze {now} a světla: {f'{want} K' if want else 'vypnuto'})"
 
 
 def status():
@@ -453,8 +487,8 @@ def print_help():
     row(f"{prog} status", "stav Auto, aktuální motiv a motiv podle slunce")
     row(f"{prog} on", "zapne Auto a hned přepne na motiv podle slunce")
     row("Osaka Auto", "totéž z výběru motivů (Super+Ctrl+Shift+Space)")
-    row(f"{prog} svetlo", "změří světlo kamerou: šero → nejvýš Dawn, tma → Night")
-    row(f"{prog} svetlo zap|vyp", "motiv podle světla automaticky (každých 5 min) / vypnout")
+    row(f"{prog} svetlo", "změří světlo kamerou a nastaví motiv i noční světlo")
+    row(f"{prog} svetlo zap|vyp", "podle světla každých 5 min / jen podle slunce (výchozí: je-li kamera)")
     row(f"{prog} off", "vypne Auto, motiv zůstane, jak je")
     row(f"{prog} now", "jen vypíše, který motiv má teď být")
     row(f"{prog} help", "tahle nápověda")
@@ -463,9 +497,10 @@ def print_help():
     add(f"    {c('33', '◐')} motiv Osaka   drží do další fáze (nejdéle 20 h), pak Auto pokračuje")
     add(f"    {c('2', '○')} jiný motiv    Auto vypne; zapne ho {c('36', 'Osaka Auto')} ve výběru nebo {c('36', prog + ' on')}")
     add("")
-    section("NOČNÍ SVĚTLO", "hyprsunset, mění se při změně fáze")
+    section("NOČNÍ SVĚTLO", "hyprsunset, mění se při změně fáze nebo světla v místnosti")
     add("    " + "   ".join(f"{phase(ph)} {c('2', f'{NIGHTLIGHT[ph]} K' if NIGHTLIGHT[ph] else 'vypnuté')}"
                             for ph in ("dawn", "day", "dusk", "night")))
+    add(f"    {c('2', 's kamerou podle místnosti: večer rozsvíceno → Day + 5000 K, šero → Dusk + 4500 K, tma → Night + 4000 K')}")
     add(f"    {c('2', 'ruční přepnutí (omarchy toggle nightlight) drží do další fáze; nepoužívat:')} "
         f"{c('36', 'OSAKA_NIGHTLIGHT=off')}")
     add("")
@@ -514,11 +549,11 @@ def main():
         sub = args[1] if len(args) > 1 else ""
         if sub in ("zap", "on"):
             state = load(); state["light_auto"] = True; save(state)
-            print("Motiv podle světla: automaticky (měří kamerou při každé kontrole, každých 5 min)")
+            print("Motiv a noční světlo podle světla: zapnuto (měří kamerou při každé kontrole, každých 5 min)")
             tick()
         elif sub in ("vyp", "off"):
             state = load(); state["light_auto"] = False; state.pop("light", None); save(state)
-            print("Motiv podle světla: vypnuto, motiv jen podle slunce")
+            print("Motiv a noční světlo podle světla: vypnuto, jen podle slunce")
             tick()
         elif sub == "":
             print("Měřím světlo kamerou (~4 s)…", flush=True)
@@ -528,10 +563,11 @@ def main():
             state = load()
             if state.get("enabled", False):
                 clear_hold(state); save(state)
-            tick()
+            tick(force_nightlight=True)
             now = slot_now()
             print(f"Světlo: {m['uroven']}  (obraz {m['jas']:.0f}/255, černé {m['cerne']:.0f} %, přepálené {m['prepalene']:.0f} %)\n"
-                  f"Slunce: osaka-{now}  →  motiv: {current_theme()}  (měření platí 15 min)")
+                  f"Slunce: osaka-{now}  →  motiv: {current_theme()}, noční světlo: "
+                  f"{(str(plan(load(), now)[1]) + ' K') if plan(load(), now)[1] else 'vypnuto'}  (měření platí 15 min)")
         else:
             print(f"{prog} svetlo [zap|vyp]", file=sys.stderr); sys.exit(2)
     elif cmd == "post-update":
