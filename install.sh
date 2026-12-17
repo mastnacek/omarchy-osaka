@@ -30,6 +30,7 @@ for t in day dawn dusk night; do link "$REPO/osaka-$t" "$HOME/.config/omarchy/th
 
 echo "Auto podle slunce"
 link "$REPO/osaka-auto/osaka-auto" "$HOME/.local/bin/osaka-auto"
+link "$REPO/osaka-auto/osaka-auto" "$HOME/.local/bin/osaka"   # krátký příkaz: osaka help, osaka status
 link "$REPO/osaka-auto/theme-set-hook" "$HOME/.config/omarchy/hooks/theme-set.d/theme-set-hook"
 link "$REPO/osaka-auto/post-update-hook" "$HOME/.config/omarchy/hooks/post-update.d/osaka-kitty"
 for u in osaka-auto.service osaka-auto.timer; do link "$REPO/osaka-auto/$u" "$HOME/.config/systemd/user/$u"; done
@@ -56,5 +57,6 @@ Hotovo. Ještě ručně, podle potřeby:
   omarchy pkg add fish starship zoxide fzf eza bat fd ripgrep uv figlet bottom yazi
   fish -c 'curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher update'
   osaka-auto on        # zapne Auto a hned nastaví motiv podle slunce
+  osaka help           # nápověda k přepínači
   hyprctl reload       # pravidlo Hyprlandu
 EOF

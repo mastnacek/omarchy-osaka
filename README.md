@@ -50,8 +50,11 @@ systemctl --user edit osaka-auto.service
 # Environment=OSAKA_LAT=49.19 OSAKA_LON=16.61
 ```
 
-`osaka-auto status` ukáže stav, `osaka-auto off` Auto vypne, `osaka-auto --print` vypíše motiv podle slunce.
-Odinstalace: `systemctl --user disable --now osaka-auto.timer`, smazat `~/.config/omarchy/hooks/theme-set.d/theme-set-hook`.
+`osaka help` vypíše nápovědu, `osaka status` stav, `osaka off` Auto vypne, `osaka now` motiv podle slunce.
+`osaka` je krátký název pro `osaka-auto` (symlink z `install.sh`); bez argumentů ukáže nápovědu,
+zatímco `osaka-auto` bez argumentů přepne motiv (tak ho volá časovač).
+Odinstalace: `systemctl --user disable --now osaka-auto.timer`, smazat `~/.config/omarchy/hooks/theme-set.d/theme-set-hook`
+a `~/.local/bin/osaka`.
 
 ## Kitty: kurzor, průhlednost a pohodlné psaní (`extras/kitty.conf`)
 

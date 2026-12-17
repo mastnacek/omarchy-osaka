@@ -15,10 +15,13 @@ Ruční volba se pozná přes hook Omarchy theme-set (spouští se po každé zm
   osaka-auto status     vypíše stav (i jestli kitty.conf motivů odpovídá šabloně Omarchy)
   osaka-auto post-update  (hook post-update) po aktualizaci Omarchy přegeneruje kitty.conf motivů,
                         pokud se změnila šablona, a obnoví aktuální motiv
-  osaka-auto --print    jen vypíše, který motiv má teď být
+  osaka-auto now        jen vypíše, který motiv má teď být (alias --print)
+  osaka-auto help       nápověda pro uživatele (taky -h, --help)
+
+Krátký příkaz `osaka` (symlink z install.sh) je totéž, jen bez argumentů ukáže nápovědu místo přepnutí.
 """
 import json, math, os, subprocess, sys, time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 SLOTS = ("day", "dawn", "dusk", "night")
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "osaka-auto.json")
@@ -174,10 +177,121 @@ def status():
         print(out)
 
 
+PHASES = {  # barva ANSI z palety terminálu (mění se s motivem), ikona Nerd Font, název
+    "night": ("94", "\uf186", "Night"),
+    "dawn": ("91", "\U000f059c", "Dawn"),
+    "day": ("93", "\uf185", "Day"),
+    "dusk": ("95", "\U000f059b", "Dusk"),
+}
+
+
+def day_plan(lat, lon):
+    """Fáze dneška po minutách (místní čas) a seznam změn [(minuta, fáze), …]."""
+    midnight = datetime.now().astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
+    minutes = [slot(lat, lon, (midnight + timedelta(minutes=m)).astimezone(timezone.utc)) for m in range(1440)]
+    changes = [(m, ph) for m, ph in enumerate(minutes) if m == 0 or ph != minutes[m - 1]]
+    return minutes, changes
+
+
+def print_help():
+    prog = os.path.basename(sys.argv[0]) or "osaka-auto"
+    repo = os.path.dirname(os.path.dirname(os.path.realpath(__file__))).replace(os.path.expanduser("~"), "~", 1)
+    color = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+
+    def c(code, text):
+        return f"\033[{code}m{text}\033[0m" if color else text
+
+    def phase(ph, bold=False):
+        code, icon, name = PHASES[ph]
+        return c(("1;" if bold else "") + code, f"{icon} {name}")
+
+    def hhmm(m):
+        return f"{m // 60:02d}:{m % 60:02d}"
+
+    lat = float(os.environ.get("OSAKA_LAT", "50.0755"))
+    lon = float(os.environ.get("OSAKA_LON", "14.4378"))
+    minutes, changes = day_plan(lat, lon)
+    now = datetime.now().astimezone()
+    now_m = now.hour * 60 + now.minute
+    now_ph = minutes[now_m]
+    state = load()
+    theme = current_theme()
+    out = []
+    add = out.append
+
+    # hlavička a stav
+    add("")
+    add(f"  {c('1;' + PHASES[now_ph][0], PHASES[now_ph][1] + '  ' + prog)}  {c('2', '· motivy Osaka podle slunce')}")
+    add("")
+    if not state.get("enabled", False):
+        auto = c("2", "○ Auto vypnuto")
+    elif holding(state, now_ph):
+        auto = c("33", "◐ Auto drží ruční volbu")
+    else:
+        auto = c("32", "● Auto zapnuto")
+    shown = phase(theme[6:], bold=True) if theme.startswith("osaka-") and theme[6:] in PHASES else c("1", theme or "?")
+    nxt = next(((m, ph) for m, ph in changes if m > now_m), None)
+    if nxt:
+        left = nxt[0] - now_m
+        wait = f"{left // 60} h {left % 60} min" if left >= 60 else f"{left} min"
+        nxt_txt = f"{phase(nxt[1])} v {hhmm(nxt[0])} {c('2', '(za ' + wait + ')')}"
+    else:
+        nxt_txt = c("2", "zítra")
+    add(f"  {auto}   {c('2', 'teď')} {shown}   {c('2', 'další')} {nxt_txt}")
+    add("")
+
+    # osa dne: 48 políček po 30 minutách
+    cells = 48
+    bar = "".join(c(PHASES[minutes[i * 30 + 15]][0], "━") for i in range(cells))
+    add(f"  {c('1', 'dnes')}  {bar}")
+    pos = now_m // 30
+    mark = c("1", "▲ " + hhmm(now_m)) if pos < cells - 8 else c("1", hhmm(now_m) + " ▲")
+    add("        " + " " * (pos if pos < cells - 8 else pos - 6) + mark)
+    scale = "".join(f"{h:<12}" for h in (0, 6, 12, 18)) + "24"
+    add("        " + c("2", scale))
+    add("        " + c("2", " · ").join(f"{hhmm(m)} {phase(ph)}" for m, ph in changes))
+    add("")
+
+    def section(title, note=""):
+        add(f"  {c('1', title)}" + (f"  {c('2', note)}" if note else ""))
+
+    def row(left, right, width=16):
+        add(f"    {c('36', left.ljust(width))}{right}")
+
+    section("PŘÍKAZY")
+    row(f"{prog} status", "stav Auto, aktuální motiv a motiv podle slunce")
+    row(f"{prog} on", "zapne Auto a hned přepne na motiv podle slunce")
+    row(f"{prog} off", "vypne Auto, motiv zůstane, jak je")
+    row(f"{prog} now", "jen vypíše, který motiv má teď být")
+    row(f"{prog} help", "tahle nápověda")
+    add("")
+    section("RUČNÍ VOLBA", "Super+Ctrl+Shift+Space nebo omarchy theme set …")
+    add(f"    {c('33', '◐')} motiv Osaka   drží do další fáze (nejdéle 20 h), pak Auto pokračuje")
+    add(f"    {c('2', '○')} jiný motiv    Auto vypne; zapne ho výběr motivu Osaka nebo {c('36', prog + ' on')}")
+    add("")
+    where = "Praha (výchozí)" if "OSAKA_LAT" not in os.environ and "OSAKA_LON" not in os.environ else f"{lat:.2f}, {lon:.2f}"
+    section("MÍSTO", where)
+    add(f"    {c('2', 'pro časovač:')} {c('36', 'systemctl --user edit osaka-auto.service')}")
+    add(f"    {c('2', '[Service] Environment=OSAKA_LAT=49.19 OSAKA_LON=16.61')}")
+    add("")
+    section("SOUBORY")
+    row("časovač", "systemctl --user status osaka-auto.timer", 10)
+    row("stav", "~/.local/state/osaka-auto.json", 10)
+    row("repo", repo, 10)
+    add("")
+    add(c("2", "  interní (časovač a hooky Omarchy): osaka-auto · osaka-auto hook SLUG · osaka-auto post-update"))
+    add("")
+    print("\n".join(out))
+
+
 def main():
     args = sys.argv[1:]
-    cmd = args[0] if args else "tick"
-    if cmd == "--print":
+    prog = os.path.basename(sys.argv[0])
+    # bez argumentů běží časovač; krátký příkaz `osaka` místo toho ukáže nápovědu
+    cmd = args[0] if args else ("help" if prog == "osaka" else "tick")
+    if cmd in ("help", "-h", "--help"):
+        print_help()
+    elif cmd in ("--print", "now"):
         print(f"osaka-{slot_now()}")
     elif cmd == "hook" and len(args) > 1:
         hook(args[1])
@@ -199,8 +313,8 @@ def main():
     elif cmd == "tick":
         tick()
     else:
-        print(__doc__)
-        sys.exit(1)
+        print(f"{prog}: neznámý příkaz „{cmd}“, nápověda: {prog} help", file=sys.stderr)
+        sys.exit(2)
 
 
 if __name__ == "__main__":
