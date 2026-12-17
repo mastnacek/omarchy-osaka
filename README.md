@@ -90,6 +90,8 @@ nic se nekopíruje) a platí pro všechny motivy (motiv Omarchy nese barvy, chov
 - skládání písma jako Neovide (`text_gamma`/`text_contrast`): `text_composition_strategy 1.3 30`,
   gamma zesílí tmavý text na světlém pozadí, kontrast 30 i světlý text v tmavých motivech
   (na TN panelu s kontrastem ~120:1 je jinak tenký); okraj 8 px kolem textu
+- písmo JetBrains Mono **Medium** (tučné Bold, kurzíva Medium Italic) z balíku `ttf-jetbrains-mono`:
+  tenké tahy Regular při 12 b na 1366×768 nedosáhnou plné barvy, Medium přidá ~8 % inkoustu
 
 Plamenná stopa jako u linkarzu (`custom_shaders cursor-trail-blaze`) je v souboru zakomentovaná:
 potřebuje `shader-slang` a na starším stroji prodlouží každý start kitty asi o 0,5 s.
