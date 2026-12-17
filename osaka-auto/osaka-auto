@@ -248,7 +248,7 @@ def measure_light():
     burnt = 100 * sum(1 for v in px if v >= 250) / len(px)
     if black >= 50 or mean < 30:   # prst s prosvítáním 18–22, kapesník 38–74
         level = "tma"
-    elif mean < 110 and burnt < 2:
+    elif mean < 110 and (burnt < 2 or black >= 25):   # tmavá místnost se světlým oknem = šero
         level = "šero"
     else:
         level = "světlo"
