@@ -54,7 +54,7 @@ for f in config.fish fish_plugins conf.d/*.fish functions/*.fish; do link "$REPO
 cat <<EOF
 
 Hotovo. Ještě ručně, podle potřeby:
-  omarchy pkg add fish starship zoxide fzf eza bat fd ripgrep uv figlet bottom yazi ttf-jetbrains-mono
+  omarchy pkg add fish starship zoxide fzf eza bat fd ripgrep uv figlet bottom yazi ttf-jetbrains-mono v4l-utils
   fish -c 'curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher update'
   osaka-auto on        # zapne Auto a hned nastaví motiv podle slunce
   osaka help           # nápověda k přepínači

@@ -13,6 +13,8 @@ Ruční volba se pozná přes hook Omarchy theme-set (spouští se po každé zm
 
   osaka-auto            z časovače přepne, je-li třeba; ručně z terminálu = on
   (výběr motivů)        položka „Osaka Auto“ = on (symlink na motiv podle slunce)
+  osaka svetlo          změří světlo kamerou; motiv jen ztmaví (šero → nejvýš Dawn, tma → Night)
+  osaka svetlo zap|vyp  totéž automaticky při každé kontrole časovače (výchozí vypnuto)
   osaka-auto hook SLUG  (hook theme-set) zaznamená změnu motivu
   osaka-auto on         zapne Auto a hned nastaví motiv podle slunce
   osaka-auto off        vypne Auto
@@ -161,19 +163,101 @@ def ensure_auto_link(now):
     os.replace(tmp, AUTO_LINK)
 
 
+# ── Motiv podle světla v místnosti (kamera jako světelné čidlo) ──
+# Kamera nemá ruční expozici, takže automatika dorovná jas snímku; tmu, šero a světlo
+# ale rozliší spolehlivě (kalibrace 17. 12.: den 133–157, kapesník 74, dlaň 5 a 85 % černých).
+# Snímky se neukládají, z obrazu se spočítají jen čísla. Světlo motiv jen ztmaví, nikdy
+# nezesvětlí: platí tmavší z (fáze podle slunce, strop podle světla). Jas displeje se nemění.
+CAMERA = "/dev/video0"
+DARKNESS = ["day", "dawn", "dusk", "night"]            # od nejsvětlejšího motivu po nejtmavší
+LIGHT_CAP = {"světlo": "day", "šero": "dawn", "tma": "night"}
+LIGHT_TTL = 15 * 60                                     # měření platí 15 min (automatika měří každých 5)
+
+
+def measure_light():
+    """Změří světlo kamerou; vrátí dict (jas, cerne, prepalene, uroven) nebo None, je-li kamera obsazená.
+
+    Čte přímo přes V4L2 (v4l2-ctl z v4l-utils): ~0,03 s procesoru místo ~0,7 s s ffmpeg,
+    jehož cena byla hlavně ve spuštění. 10 snímků/s, 35 na ustálení expozice (~3,5 s), 5 se změří.
+    """
+    w, h, skip, keep = 320, 240, 35, 5
+    try:
+        out = subprocess.run(["v4l2-ctl", "-d", CAMERA, f"--set-fmt-video=width={w},height={h},pixelformat=YUYV",
+                              "--set-parm=10", "--stream-mmap", f"--stream-skip={skip}", f"--stream-count={keep}",
+                              "--stream-to=-"], capture_output=True, timeout=20).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    n = w * h * 2                    # YUYV: 2 bajty na pixel, jas (Y) je každý sudý bajt
+    if len(out) < n * keep:
+        return None
+    frames = [out[i * n:(i + 1) * n:2] for i in range(keep)]
+    mean = sum(sum(f) for f in frames) / (keep * w * h)
+    px = frames[-1]
+    black = 100 * sum(1 for v in px if v <= 10) / len(px)
+    burnt = 100 * sum(1 for v in px if v >= 250) / len(px)
+    if black >= 50 or mean < 20:
+        level = "tma"
+    elif mean < 110 and burnt < 2:
+        level = "šero"
+    else:
+        level = "světlo"
+    return {"jas": round(mean, 1), "cerne": round(black, 1), "prepalene": round(burnt, 1), "uroven": level}
+
+
+def light_level(state):
+    """Platná naměřená úroveň světla, nebo None (nic nenaměřeno nebo staré měření)."""
+    last = state.get("light")
+    if last and time.time() - last.get("at", 0) < LIGHT_TTL:
+        return last["uroven"]
+    return None
+
+
+def effective_slot(state, now):
+    """Fáze motivu: tmavší z fáze podle slunce a stropu podle světla v místnosti."""
+    level = light_level(state)
+    if level is None:
+        return now
+    return max(now, LIGHT_CAP[level], key=DARKNESS.index)
+
+
+def light_measure_store():
+    """Změří světlo a uloží ho do stavu; vrátí měření nebo None."""
+    m = measure_light()
+    if m is None:
+        return None
+    state = load()
+    state["light"] = {"at": time.time(), **m}
+    save(state)
+    return m
+
+
+def light_text():
+    state = load()
+    mode = "automaticky (měří každých 5 min)" if state.get("light_auto") else "vypnuto (osaka svetlo zap)"
+    last = state.get("light")
+    if last:
+        t = datetime.fromtimestamp(last["at"]).strftime("%H:%M")
+        valid = "" if light_level(state) else ", už neplatí"
+        mode += f"; naposledy {t}: {last['uroven']}{valid}"
+    return mode
+
+
 def tick(force_nightlight=False):
     state = load()
     now = slot_now()
-    ensure_auto_link(now)
+    if state.get("light_auto") and state.get("enabled", False):
+        light_measure_store()
+        state = load()
+    ensure_auto_link(effective_slot(state, now))
     if not state.get("enabled", False):
         return
-    nightlight(state, now, force_nightlight)
+    nightlight(state, now, force_nightlight)  # noční světlo jen podle slunce
     if state.get("hold"):
         if holding(state, now):
             return  # ruční volba platí do další fáze
         clear_hold(state)
         save(state)
-    want = f"osaka-{now}"
+    want = f"osaka-{effective_slot(state, now)}"
     if current_theme() != want:
         apply(state, want)
 
@@ -193,6 +277,8 @@ def turn_on():
     state.pop("pending", None)
     state["enabled"] = True
     clear_hold(state)
+    if not state.get("light_auto"):
+        state.pop("light", None)  # ruční měření světla zahodit: hned zpět podle slunce
     save(state)
     tick(force_nightlight=True)
 
@@ -211,7 +297,7 @@ def hook(theme):
     if theme.startswith("osaka-"):
         state["enabled"] = True
         now = slot_now()
-        if theme == f"osaka-{now}":
+        if theme in (f"osaka-{now}", f"osaka-{effective_slot(state, now)}"):
             clear_hold(state)
         else:
             state["hold"] = now
@@ -273,7 +359,7 @@ def status():
     code, out = kitty_check()
     kitty = {0: "odpovídá šabloně Omarchy", 1: "zastaralé, spusť tools/gen-kitty"}.get(code, "chyba šablony")
     print(f"Auto: {mode}\nTeď: {current_theme()}\nPodle slunce: osaka-{now}\n"
-          f"Noční světlo: {nightlight_text(now)}\nkitty.conf motivů: {kitty}")
+          f"Noční světlo: {nightlight_text(now)}\nMotiv podle světla: {light_text()}\nkitty.conf motivů: {kitty}")
     if code and out:
         print(out)
 
@@ -360,13 +446,15 @@ def print_help():
     def section(title, note=""):
         add(f"  {c('1', title)}" + (f"  {c('2', note)}" if note else ""))
 
-    def row(left, right, width=16):
+    def row(left, right, width=22):
         add(f"    {c('36', left.ljust(width))}{right}")
 
     section("PŘÍKAZY")
     row(f"{prog} status", "stav Auto, aktuální motiv a motiv podle slunce")
     row(f"{prog} on", "zapne Auto a hned přepne na motiv podle slunce")
     row("Osaka Auto", "totéž z výběru motivů (Super+Ctrl+Shift+Space)")
+    row(f"{prog} svetlo", "změří světlo kamerou: šero → nejvýš Dawn, tma → Night")
+    row(f"{prog} svetlo zap|vyp", "motiv podle světla automaticky (každých 5 min) / vypnout")
     row(f"{prog} off", "vypne Auto, motiv zůstane, jak je")
     row(f"{prog} now", "jen vypíše, který motiv má teď být")
     row(f"{prog} help", "tahle nápověda")
@@ -422,6 +510,30 @@ def main():
         save(state)
     elif cmd == "status":
         status()
+    elif cmd in ("svetlo", "světlo"):
+        sub = args[1] if len(args) > 1 else ""
+        if sub in ("zap", "on"):
+            state = load(); state["light_auto"] = True; save(state)
+            print("Motiv podle světla: automaticky (měří kamerou při každé kontrole, každých 5 min)")
+            tick()
+        elif sub in ("vyp", "off"):
+            state = load(); state["light_auto"] = False; state.pop("light", None); save(state)
+            print("Motiv podle světla: vypnuto, motiv jen podle slunce")
+            tick()
+        elif sub == "":
+            print("Měřím světlo kamerou (~4 s)…", flush=True)
+            m = light_measure_store()
+            if m is None:
+                print("Kamera je obsazená nebo nedostupná.", file=sys.stderr); sys.exit(1)
+            state = load()
+            if state.get("enabled", False):
+                clear_hold(state); save(state)
+            tick()
+            now = slot_now()
+            print(f"Světlo: {m['uroven']}  (obraz {m['jas']:.0f}/255, černé {m['cerne']:.0f} %, přepálené {m['prepalene']:.0f} %)\n"
+                  f"Slunce: osaka-{now}  →  motiv: {current_theme()}  (měření platí 15 min)")
+        else:
+            print(f"{prog} svetlo [zap|vyp]", file=sys.stderr); sys.exit(2)
     elif cmd == "post-update":
         post_update()
     elif cmd == "tick":
