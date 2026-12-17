@@ -1,10 +1,10 @@
-# Záložky kitty jako štítky: vlevo rovný okraj, vpravo ostrá šipka powerline, s číslem záložky.
+# Záložky kitty jako navazující powerline: vlevo rovný okraj, mezi záložkami šipka, jejíž pozadí
+# je už další záložka (bez mezery), za poslední šipka do lišty. Mezi dvěma neaktivními tenká šipka.
 #
-#   █ 1: fish ▶ █ 2: nvim ▶ █ 3: btop ▶
+#   █ 1: fish ▶ 2: nvim  3: btop 
 #
-# Každá záložka má svou barvu z palety motivu (modrá, purpurová, zelená, žlutá, azurová,
-# červená, pak dokola), takže se mění s motivem Osaka. Aktivní záložka je plná barva
-# s tmavým textem, neaktivní je tlumená s textem v té barvě.
+# Jednotné barvy z motivu: aktivní záložka plná modrá (color4) s tmavým textem, neaktivní
+# inactive_tab_background / inactive_tab_foreground. Mění se tak s motivem Osaka.
 # Barva záložky se předem dorovná na kontrast 4.5:1 vůči liště (text_fg_override_threshold
 # v kitty.conf): jinak by kitty přebarvila jen šipku (je to znak), ne tělo záložky (pozadí),
 # a šipka by měla jinou barvu (Osaka Day: modrá 3.4:1 na béžové liště).
@@ -18,7 +18,7 @@ from kitty.tab_bar import DrawData, ExtraData, TabBarData, as_rgb, draw_title
 from kitty.utils import color_as_int
 
 ARROW = "\ue0b0"  # nf powerline: plná šipka doprava
-PALETTE = ("color4", "color5", "color2", "color3", "color6", "color1")
+THIN = "\ue0b1"   # tenká šipka mezi dvěma záložkami stejné barvy
 
 
 MIN_CONTRAST = 4.6  # o chlup víc než 4.5 ratio v kitty.conf, ať kitty šipku nepřebarví
@@ -68,11 +68,16 @@ def draw_tab(
 ) -> int:
     opts = get_options()
     bar_bg = as_rgb(int(draw_data.default_bg))
-    accent = _readable(getattr(opts, PALETTE[(index - 1) % len(PALETTE)]), draw_data.default_bg)
-    if tab.is_active:
-        tab_bg, tab_fg = accent, _rgb(opts.background)
-    else:
-        tab_bg, tab_fg = _rgb(opts.inactive_tab_background), accent
+    accent = _readable(opts.color4, draw_data.default_bg)
+
+    def colors(t):
+        if t.is_active:
+            return accent, _rgb(opts.background)
+        return _rgb(opts.inactive_tab_background), _rgb(opts.inactive_tab_foreground)
+
+    tab_bg, tab_fg = colors(tab)
+    nxt = extra_data.next_tab
+    next_bg = colors(nxt)[0] if nxt else bar_bg
 
     # číslo a název (vlevo rovný okraj, bez výřezu)
     screen.cursor.fg = tab_fg
@@ -91,11 +96,16 @@ def draw_tab(
     screen.cursor.bg = tab_bg
     screen.draw(" ")
 
-    # šipka vpravo a mezera k další záložce
-    screen.cursor.fg = tab_bg
-    screen.cursor.bg = bar_bg
-    screen.draw(ARROW)
-    if not is_last:
-        screen.draw(" ")
+    # šipka vpravo: pozadí je už další záložka (navazuje), za poslední lišta. Neaktivní záložka
+    # a lišta mají malý kontrast, kitty by plnou šipku přebarvila (text_fg_override_threshold):
+    # poslední neaktivní proto končí tenkou šipkou v barvě textu.
+    if next_bg == tab_bg or (not nxt and not tab.is_active):
+        screen.cursor.fg = tab_fg
+        screen.cursor.bg = tab_bg
+        screen.draw(THIN)
+    else:
+        screen.cursor.fg = tab_bg
+        screen.cursor.bg = next_bg
+        screen.draw(ARROW)
 
     return screen.cursor.x
