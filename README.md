@@ -80,6 +80,9 @@ nic se nekopíruje) a platí pro všechny motivy (motiv Omarchy nese barvy, chov
 - rozdělování okna a Ctrl+H/J/K/L mezi okny kitty i Neovimu (`extras/pass_keys.py` → `~/.config/kitty/`), když tím směrem žádné okno není, dostane klávesu shell (Ctrl+L tak v jediném okně dál maže obrazovku),
   Ctrl+Shift+I historie v Neovimu, 10 000 řádků historie
 - ligatury se pod kurzorem rozpadnou, řádkování 115 %, myš se při psaní schová, kontrast WCAG AA
+- skládání písma jako Neovide (`text_gamma`/`text_contrast`): `text_composition_strategy 1.3 30`,
+  gamma zesílí tmavý text na světlém pozadí, kontrast 30 i světlý text v tmavých motivech
+  (na TN panelu s kontrastem ~120:1 je jinak tenký); okraj 8 px kolem textu
 
 Plamenná stopa jako u linkarzu (`custom_shaders cursor-trail-blaze`) je v souboru zakomentovaná:
 potřebuje `shader-slang` a na starším stroji prodlouží každý start kitty asi o 0,5 s.
