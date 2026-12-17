@@ -1,6 +1,7 @@
 # Osaka – day, palety z github.com/mastnacek/velin-herdr
 # Papír a inkoust ze spai_log: krém Gruvbox Light0 soft (#f2e5bc) místo skoro bílé,
 # písmo sumi tuš ze Zen Light (#35322b), tlumený text „prach“ (#6e695c, #7c6f64)
+# Žlutá = tušový čaj a zelená = pravá zelená: olivová a bronzová splývaly s krémem (stejný odstín)
 mode = "light"
 
 accent = "#1c679f"
@@ -18,17 +19,17 @@ light_foreground = "#4e493e"
 bright_foreground = "#1b1a15"
 
 red = "#b1251d"
-yellow = "#795b00"
+yellow = "#645a3a"
 orange = "#a8400f"
-green = "#576700"
+green = "#2f6b3d"
 cyan = "#196761"
 blue = "#1c66a0"
 magenta = "#5357a2"
 brown = "#5c2308"
 
 bright_red = "#961f19"
-bright_yellow = "#674d00"
-bright_green = "#4a5800"
+bright_yellow = "#564d31"
+bright_green = "#285c34"
 bright_cyan = "#155852"
 bright_blue = "#185788"
 bright_magenta = "#474a8a"
