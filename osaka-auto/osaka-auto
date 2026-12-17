@@ -11,7 +11,8 @@ Ruční volba se pozná přes hook Omarchy theme-set (spouští se po každé zm
   - ručně zvolený motiv Osaka (třeba Day v noci) platí do další změny fáze, pak Auto pokračuje;
   - ručně zvolený jiný motiv Auto vypne; zapne ho znovu volba motivu Osaka nebo `osaka-auto on`.
 
-  osaka-auto            (časovač) přepne, je-li třeba
+  osaka-auto            z časovače přepne, je-li třeba; ručně z terminálu = on
+  (výběr motivů)        položka „Osaka Auto“ = on (symlink na motiv podle slunce)
   osaka-auto hook SLUG  (hook theme-set) zaznamená změnu motivu
   osaka-auto on         zapne Auto a hned nastaví motiv podle slunce
   osaka-auto off        vypne Auto
@@ -29,7 +30,11 @@ from datetime import datetime, timedelta, timezone
 SLOTS = ("day", "dawn", "dusk", "night")
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "osaka-auto.json")
 CURRENT = os.path.expanduser("~/.local/state/omarchy/current/theme.name")
-GEN_KITTY = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "tools", "gen-kitty")
+REPO = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+GEN_KITTY = os.path.join(REPO, "tools", "gen-kitty")
+# položka „Osaka Auto“ ve výběru motivů Omarchy: symlink na motiv, který teď platí podle slunce
+AUTO_THEME = "osaka-auto"
+AUTO_LINK = os.path.expanduser(f"~/.config/omarchy/themes/{AUTO_THEME}")
 PENDING_TTL = 120  # s: tak dlouho čekáme na hook po vlastním přepnutí
 HOLD_MAX = 20 * 3600  # s: ruční volba nepřežije den (třeba uspání přes celý den až do další noci)
 # Noční světlo (hyprsunset) podle fáze, v kelvinech; None = vypnuto. Ráno bez filtru (modrá
@@ -140,11 +145,28 @@ def nightlight(state, now, force=False):
     save(state)
 
 
+def ensure_auto_link(now):
+    """Symlink osaka-auto → osaka-<fáze>, ať má položka ve výběru motivů správný náhled."""
+    target = os.path.join(REPO, f"osaka-{now}")
+    if not os.path.isdir(os.path.dirname(AUTO_LINK)) or not os.path.isdir(target):
+        return
+    if os.path.lexists(AUTO_LINK) and not os.path.islink(AUTO_LINK):
+        return  # skutečná složka, ne naše: nesahat
+    if os.path.islink(AUTO_LINK) and os.readlink(AUTO_LINK) == target:
+        return
+    tmp = AUTO_LINK + ".tmp"
+    if os.path.lexists(tmp):
+        os.unlink(tmp)
+    os.symlink(target, tmp)
+    os.replace(tmp, AUTO_LINK)
+
+
 def tick(force_nightlight=False):
     state = load()
+    now = slot_now()
+    ensure_auto_link(now)
     if not state.get("enabled", False):
         return
-    now = slot_now()
     nightlight(state, now, force_nightlight)
     if state.get("hold"):
         if holding(state, now):
@@ -165,7 +187,22 @@ def clear_hold(state):
     state.pop("hold_at", None)
 
 
+def turn_on():
+    """Zapne Auto, zruší ruční volbu a hned nastaví motiv (a noční světlo) podle slunce."""
+    state = load()
+    state.pop("pending", None)
+    state["enabled"] = True
+    clear_hold(state)
+    save(state)
+    tick(force_nightlight=True)
+
+
 def hook(theme):
+    if theme == AUTO_THEME:
+        # „Osaka Auto“ ve výběru motivů: Omarchy ho právě nastavil (symlink na motiv podle slunce),
+        # přepnout na skutečný osaka-<fáze>; hook to dovoluje, Omarchy už uvolnil zámky
+        turn_on()
+        return
     state = load()
     pending = state.pop("pending", None)
     if pending and pending.get("theme") == theme and time.time() - pending.get("at", 0) < PENDING_TTL:
@@ -329,13 +366,14 @@ def print_help():
     section("PŘÍKAZY")
     row(f"{prog} status", "stav Auto, aktuální motiv a motiv podle slunce")
     row(f"{prog} on", "zapne Auto a hned přepne na motiv podle slunce")
+    row("Osaka Auto", "totéž z výběru motivů (Super+Ctrl+Shift+Space)")
     row(f"{prog} off", "vypne Auto, motiv zůstane, jak je")
     row(f"{prog} now", "jen vypíše, který motiv má teď být")
     row(f"{prog} help", "tahle nápověda")
     add("")
     section("RUČNÍ VOLBA", "Super+Ctrl+Shift+Space nebo omarchy theme set …")
     add(f"    {c('33', '◐')} motiv Osaka   drží do další fáze (nejdéle 20 h), pak Auto pokračuje")
-    add(f"    {c('2', '○')} jiný motiv    Auto vypne; zapne ho výběr motivu Osaka nebo {c('36', prog + ' on')}")
+    add(f"    {c('2', '○')} jiný motiv    Auto vypne; zapne ho {c('36', 'Osaka Auto')} ve výběru nebo {c('36', prog + ' on')}")
     add("")
     section("NOČNÍ SVĚTLO", "hyprsunset, mění se při změně fáze")
     add("    " + "   ".join(f"{phase(ph)} {c('2', f'{NIGHTLIGHT[ph]} K' if NIGHTLIGHT[ph] else 'vypnuté')}"
@@ -353,7 +391,7 @@ def print_help():
     row("stav", "~/.local/state/osaka-auto.json", 10)
     row("repo", repo, 10)
     add("")
-    add(c("2", "  interní (časovač a hooky Omarchy): osaka-auto · osaka-auto hook SLUG · osaka-auto post-update"))
+    add(c("2", "  interní (časovač a hooky Omarchy): osaka-auto (ručně = on) · osaka-auto hook SLUG · osaka-auto post-update"))
     add("")
     print("\n".join(out))
 
@@ -362,7 +400,11 @@ def main():
     args = sys.argv[1:]
     prog = os.path.basename(sys.argv[0])
     # bez argumentů běží časovač; krátký příkaz `osaka` místo toho ukáže nápovědu
-    cmd = args[0] if args else ("help" if prog == "osaka" else "tick")
+    # bez argumentů: časovač jen kontroluje (služba má vstup /dev/null); spuštěno ručně
+    # z terminálu znamená „zapni Auto a hned přepni“ (= on). INVOCATION_ID nepomůže:
+    # Omarchy spouští i terminály přes systemd (uwsm-app), takže ho mají taky.
+    interactive = sys.stdin.isatty()
+    cmd = args[0] if args else ("help" if prog == "osaka" else ("on" if interactive else "tick"))
     if cmd in ("help", "-h", "--help"):
         print_help()
     elif cmd in ("--print", "now"):
@@ -370,11 +412,9 @@ def main():
     elif cmd == "hook" and len(args) > 1:
         hook(args[1])
     elif cmd == "on":
-        state = load()
-        state["enabled"] = True
-        clear_hold(state)
-        save(state)
-        tick(force_nightlight=True)
+        turn_on()
+        if sys.stdout.isatty():
+            print(f"Auto zapnuto: {current_theme()}")
     elif cmd == "off":
         state = load()
         state["enabled"] = False

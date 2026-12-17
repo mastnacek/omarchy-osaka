@@ -37,6 +37,13 @@ takže hook pozná, co bylo jeho a co tvoje:
 - **ručně zvolený motiv Osaka** (třeba Day v noci) drží do další změny fáze, pak Auto pokračuje;
 - **ručně zvolený jiný motiv** Auto vypne; zapne ho znovu výběr kteréhokoli motivu Osaka nebo `osaka-auto on`.
 
+**Okamžité zapnutí Auto** (zruší i ruční volbu a hned nastaví motiv podle slunce):
+- položka **Osaka Auto** ve výběru motivů (Super+Ctrl+Shift+Space): `~/.config/omarchy/themes/osaka-auto`
+  je symlink na motiv, který teď platí (přesměruje ho každá kontrola), takže náhled sedí; po výběru
+  ho hook `theme-set` hned přepne na skutečný `osaka-<fáze>`;
+- `osaka on`, nebo `osaka-auto` spuštěné ručně z terminálu. Časovač (vstup `/dev/null`) jen kontroluje
+  a ruční volbu respektuje.
+
 Ruční volba vydrží nejvýš 20 hodin, takže ji nepodrží uspání přes celý den až do stejné fáze.
 
 **Noční světlo.** Motivy ladí s oblohou (teplé svítání, modrá hodinka za soumraku), o modré světlo
