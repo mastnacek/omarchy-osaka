@@ -1,11 +1,10 @@
-# Záložky kitty jako stužky: vlevo výřez, vpravo ostrá šipka powerline, s číslem záložky.
+# Záložky kitty jako štítky: vlevo rovný okraj, vpravo ostrá šipka powerline, s číslem záložky.
 #
-#   ▶ 1: fish ▶  ▶ 2: nvim ▶  ▶ 3: btop ▶
+#   █ 1: fish ▶ █ 2: nvim ▶ █ 3: btop ▶
 #
 # Každá záložka má svou barvu z palety motivu (modrá, purpurová, zelená, žlutá, azurová,
 # červená, pak dokola), takže se mění s motivem Osaka. Aktivní záložka je plná barva
 # s tmavým textem, neaktivní je tlumená s textem v té barvě.
-# Výřez vlevo je stejný znak jako šipka (U+E0B0), jen v barvě pozadí lišty.
 # Patří do ~/.config/kitty/tab_bar.py, v kitty.conf: tab_bar_style custom
 # Když tady něco selže, kitty nakreslí záložky výchozím stylem a chybu zapíše do logu.
 
@@ -39,15 +38,11 @@ def draw_tab(
     else:
         tab_bg, tab_fg = _rgb(opts.inactive_tab_background), accent
 
-    # výřez vlevo
-    screen.cursor.fg = bar_bg
-    screen.cursor.bg = tab_bg
-    screen.draw(ARROW)
-
-    # číslo a název
+    # číslo a název (vlevo rovný okraj, bez výřezu)
     screen.cursor.fg = tab_fg
+    screen.cursor.bg = tab_bg
     screen.draw(f" {index}: ")
-    room = max_tab_length - len(str(index)) - 6  # výřez, mezery, číslo, šipka
+    room = max_tab_length - len(str(index)) - 5  # mezery, číslo, dvojtečka, šipka
     if room < 2:
         screen.draw("…")
     else:

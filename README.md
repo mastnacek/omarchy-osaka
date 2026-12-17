@@ -39,6 +39,12 @@ takže hook pozná, co bylo jeho a co tvoje:
 
 Ruční volba vydrží nejvýš 20 hodin, takže ji nepodrží uspání přes celý den až do stejné fáze.
 
+**Noční světlo.** Motivy ladí s oblohou (teplé svítání, modrá hodinka za soumraku), o modré světlo
+večer se proto stará noční světlo Omarchy (`hyprsunset`) pro celou obrazovku: Day a Dawn vypnuté
+(ráno modrá pomáhá probudit se), Dusk 4500 K, Night 4000 K. Mění se jen při změně fáze a při
+`osaka on`; ruční `omarchy toggle nightlight` tak vydrží do další fáze. Nechat ho na pokoji:
+`OSAKA_NIGHTLIGHT=off` (pro časovač přes `systemctl --user edit osaka-auto.service`).
+
 Časovač systemd kontroluje každých 5 minut podle hodin (`OnCalendar`, po probuzení z uspání hned)
 a po startu, stav je v `~/.local/state/osaka-auto.json`. Instaluje ho `install.sh`, pak `osaka-auto on`.
 
@@ -68,7 +74,7 @@ nic se nekopíruje) a platí pro všechny motivy (motiv Omarchy nese barvy, chov
 - průhledné pozadí 0.8; rozmazání tapety za kitty vypíná pravidlo Hyprlandu
   `extras/hypr/osaka.lua` (→ `~/.config/hypr/osaka.lua`, načítá ho `require("hypr.osaka")`). Na slabším stroji (i5-2520M) to srazilo zátěž
   Hyprlandu z 15–25 % na ~2 % CPU.
-- lišta záložek nahoře jako stužky: výřez vlevo, ostrá šipka vpravo, číslo záložky, každá záložka
+- lišta záložek nahoře jako štítky: vlevo rovně, ostrá šipka vpravo, číslo záložky, každá záložka
   v jiné barvě z palety motivu (`extras/tab_bar.py` → `~/.config/kitty/tab_bar.py`, `tab_bar_style custom`)
 - rozdělování okna a Ctrl+H/J/K/L mezi okny kitty i Neovimu (`extras/pass_keys.py` → `~/.config/kitty/`), když tím směrem žádné okno není, dostane klávesu shell (Ctrl+L tak v jediném okně dál maže obrazovku),
   Ctrl+Shift+I historie v Neovimu, 10 000 řádků historie
