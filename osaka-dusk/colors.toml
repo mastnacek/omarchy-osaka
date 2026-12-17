@@ -33,3 +33,5 @@ bright_magenta = "#d3b5f8"
 
 # Barva kurzoru v kitty (vlastní klíč, tools/gen-kitty)
 cursor_accent = "#f5bde6"
+# průhlednost pozadí kitty v tomhle motivu (0 = průhledné, 1 = plné); tools/gen-kitty
+kitty_opacity = "0.9"

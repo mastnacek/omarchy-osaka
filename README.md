@@ -72,7 +72,7 @@ nic se nekopíruje) a platí pro všechny motivy (motiv Omarchy nese barvy, chov
   Dýchání napořád kreslí okno pořád dokola, na i5-2520M ~15 % CPU Hyprlandu
 - shell v kitty je fish (`shell /usr/bin/fish`)
 - vestavěná stopa kurzoru v barvě kurzoru, jen při skocích (`cursor_trail_start_threshold 2`)
-- mírně průhledné pozadí 0.9 (tapeta prosvítá, text drží kontrast i na slabém TN panelu); rozmazání tapety za kitty vypíná pravidlo Hyprlandu
+- průhledné pozadí podle motivu: `kitty_opacity` v `osaka-*/colors.toml` (výchozí 0.9; tapeta prosvítá, text drží kontrast i na slabém TN panelu). Po změně `tools/gen-kitty` a znovu použít motiv (`omarchy-theme-refresh`); rozmazání tapety za kitty vypíná pravidlo Hyprlandu
   `extras/hypr/osaka.lua` (→ `~/.config/hypr/osaka.lua`, načítá ho `require("hypr.osaka")`). Na slabším stroji (i5-2520M) to srazilo zátěž
   Hyprlandu z 15–25 % na ~2 % CPU.
 - lišta záložek nahoře jako štítky: vlevo rovně, ostrá šipka vpravo, číslo záložky, každá záložka

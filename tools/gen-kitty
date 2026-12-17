@@ -46,6 +46,16 @@ def render(slot, tpl):
              f"inactive_tab_background {colors['lighter_background']}\n"
              f"inactive_tab_foreground {colors['dark_foreground']}\n"
              f"tab_bar_background {colors['darker_background']}\n")
+    # průhlednost pozadí podle motivu (kitty_opacity v colors.toml)
+    opacity = colors.get("kitty_opacity")
+    if opacity is not None:
+        try:
+            ok = 0.0 <= float(opacity) <= 1.0
+        except ValueError:
+            ok = False
+        if not ok:
+            raise TemplateError(f"osaka-{slot}/colors.toml: kitty_opacity musí být číslo 0–1, je {opacity!r}")
+        text += f"background_opacity {opacity}\n"
     return HEADER + text, cursor
 
 
