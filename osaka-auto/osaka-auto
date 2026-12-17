@@ -44,6 +44,7 @@ HOLD_MAX = 20 * 3600  # s: ruční volba nepřežije den (třeba uspání přes 
 # Noční světlo (hyprsunset) podle fáze, v kelvinech; None = vypnuto. Ráno bez filtru (modrá
 # pomáhá probudit se), večer a v noci teplé. 4000 K je i hodnota přepínače Omarchy.
 NIGHTLIGHT = {"day": None, "dawn": None, "dusk": 3000, "night": 3000}   # po západu kvůli melatoninu
+NIGHT_GAMMA = 80    # % gamy v motivu Night (ztlumí obraz bez změny podsvícení), jinak 100
 NEUTRAL_TEMP = 6500  # tak hyprsunset hlásí vypnuto (jako omarchy-toggle-nightlight)
 
 
@@ -158,11 +159,16 @@ def nightlight(state, now, force=False):
     """Noční světlo podle fáze a světla v místnosti, jen při změně (ruční přepnutí drží do další změny)."""
     if not nightlight_enabled():
         return
-    temp = plan(state, now)[1]
-    key = f"{now}:{temp or 'off'}"
+    slot_, temp = plan(state, now)
+    gamma = NIGHT_GAMMA if slot_ == "night" else 100
+    key = f"{now}:{temp or 'off'}:g{gamma}"
     if not force and state.get("nightlight_phase") == key:
         return
     set_nightlight(temp)
+    # gama jen v motivu Night; po `identity` (vypnutí) znovu, ať drží
+    if gamma != 100 or not subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "hyprsunset"],
+                                          capture_output=True).returncode:
+        subprocess.run(["hyprctl", "hyprsunset", "gamma", str(gamma)], capture_output=True)
     state["nightlight_phase"] = key
     save(state)
 
@@ -550,6 +556,7 @@ def print_help():
     add("    " + "   ".join(f"{phase(ph)} {c('2', f'{NIGHTLIGHT[ph]} K' if NIGHTLIGHT[ph] else 'vypnuté')}"
                             for ph in ("dawn", "day", "dusk", "night")))
     add(f"    {c('2', 'po západu slunce vždy 3000 K, i v rozsvícené místnosti (melatonin); ve dne jen ve tmě')}")
+    add(f"    {c('2', f'v motivu Night navíc gama {NIGHT_GAMMA} % (tlumí obraz, podsvícení se nemění)')}")
     add(f"    {c('2', 'ruční přepnutí (omarchy toggle nightlight) drží do další fáze; nepoužívat:')} "
         f"{c('36', 'OSAKA_NIGHTLIGHT=off')}")
     add("")
