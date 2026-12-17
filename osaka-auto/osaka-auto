@@ -15,6 +15,7 @@ Ruční volba se pozná přes hook Omarchy theme-set (spouští se po každé zm
   (výběr motivů)        položka „Osaka Auto“ = on (symlink na motiv podle slunce)
   osaka svetlo          změří světlo kamerou, nastaví motiv i noční světlo podle místnosti
   osaka svetlo zap|vyp  podle světla při každé kontrole / jen podle slunce (výchozí: je-li kamera)
+                        ve tmě navíc písmo v kitty 13 místo 12 (OSAKA_DARK_FONT=off vypne)
   osaka-auto hook SLUG  (hook theme-set) zaznamená změnu motivu
   osaka-auto on         zapne Auto a hned nastaví motiv podle slunce
   osaka-auto off        vypne Auto
@@ -182,6 +183,30 @@ ROOM = {
 }
 
 
+# Ve tmě o bod větší písmo v kitty: rozšířené zorničky ostří hůř, drobné písmo unavuje víc.
+# extras/kitty.conf načítá tenhle soubor jako poslední; prázdný = platí font_size z kitty.conf (12).
+KITTY_FONT = os.path.expanduser("~/.local/state/osaka-kitty-font.conf")
+DARK_FONT_SIZE = os.environ.get("OSAKA_DARK_FONT", "13")
+
+
+def kitty_font(state):
+    """Ve tmě (podle kamery) větší písmo v kitty; jinak výchozí. Kitty se přenačte jen při změně."""
+    dark = light_level(state) == "tma" and DARK_FONT_SIZE not in ("", "off", "0")
+    want = f"# osaka-auto: ve tmě větší písmo\nfont_size {DARK_FONT_SIZE}\n" if dark else ""
+    try:
+        have = open(KITTY_FONT).read()
+    except OSError:
+        have = None
+    if have == want:
+        return
+    os.makedirs(os.path.dirname(KITTY_FONT), exist_ok=True)
+    with open(KITTY_FONT, "w") as f:
+        f.write(want)
+    if have is not None or want:
+        # SIGUSR1 = kitty znovu načte konfiguraci (bez zavírání oken)
+        subprocess.run(["pkill", "-USR1", "-u", str(os.getuid()), "-x", "kitty"], capture_output=True)
+
+
 def has_camera():
     """Má zařízení kameru, která umí snímat? (v4l2-ctl --info: Video Capture)"""
     if not os.path.exists(CAMERA):
@@ -221,7 +246,7 @@ def measure_light():
     px = frames[-1]
     black = 100 * sum(1 for v in px if v <= 10) / len(px)
     burnt = 100 * sum(1 for v in px if v >= 250) / len(px)
-    if black >= 50 or mean < 20:
+    if black >= 50 or mean < 30:   # prst s prosvítáním 18–22, kapesník 38–74
         level = "tma"
     elif mean < 110 and burnt < 2:
         level = "šero"
@@ -276,13 +301,14 @@ def light_text():
     return mode
 
 
-def tick(force_nightlight=False):
+def tick(force_nightlight=False, measure=True):
     state = load()
     now = slot_now()
-    if state.get("enabled", False) and light_on(state):
+    if measure and state.get("enabled", False) and light_on(state):
         light_measure_store()
         state = load()
     ensure_auto_link(effective_slot(state, now))
+    kitty_font(state)
     if not state.get("enabled", False):
         return
     nightlight(state, now, force_nightlight)  # noční světlo jen podle slunce
@@ -563,7 +589,7 @@ def main():
             state = load()
             if state.get("enabled", False):
                 clear_hold(state); save(state)
-            tick(force_nightlight=True)
+            tick(force_nightlight=True, measure=False)  # právě změřeno: neměřit znovu
             now = slot_now()
             print(f"Světlo: {m['uroven']}  (obraz {m['jas']:.0f}/255, černé {m['cerne']:.0f} %, přepálené {m['prepalene']:.0f} %)\n"
                   f"Slunce: osaka-{now}  →  motiv: {current_theme()}, noční světlo: "
