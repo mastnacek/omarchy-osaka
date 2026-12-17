@@ -73,7 +73,13 @@ Místnost řídí motiv oběma směry; noční světlo po západu slunce řídí
 
 Večer s rozsvíceno tak motiv ladí s místností, ale teplota barev je po západu slunce vždy 3000 K:
 modrá z obrazovky po setmění tlumí melatonin i v rozsvícené místnosti. V motivu Night je navíc
-gama 80 % (`hyprctl hyprsunset gamma`): obraz se ztlumí, podsvícení displeje zůstane, jak je. Jas displeje se nemění. Měření trvá ~4 s (kontrolka kamery svítí),
+gama 80 % (`hyprctl hyprsunset gamma`): obraz se ztlumí, podsvícení displeje zůstane, jak je.
+
+**Jas displeje podle motivu:** Day 100 %, Dawn, Dusk a Night 30 % (`omarchy brightness display`).
+Nastaví se jen při změně motivu, takže ruční úprava widgetem v liště platí do další změny.
+Vypnout: `OSAKA_BRIGHTNESS=off`.
+
+Měření trvá ~4 s (kontrolka kamery svítí),
 čte přímo přes V4L2 v rozlišení 160×120 (`v4l2-ctl` z `v4l-utils`, ~0,1 s procesoru, při automatice ~0,2 % jádra),
 snímky se neukládají, z obrazu se spočítá jen průměrný jas a podíl černých a přepálených bodů.
 Měření platí 5 min (obsazená kamera = zpět podle slunce). Kamera nemá ruční expozici, takže rozliší
