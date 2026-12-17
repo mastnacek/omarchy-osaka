@@ -1,10 +1,10 @@
 [Unit]
-Description=Každých 5 minut zkontroluje motiv Osaka podle slunce
+Description=Každou minutu zkontroluje motiv Osaka podle slunce a světla
 
 [Timer]
 # Podle skutečného času (OnCalendar), ne podle doby běhu: po probuzení z uspání se
-# zmeškaná kontrola s Persistent=true spustí hned, ne až za 5 minut.
-OnCalendar=*:0/5
+# zmeškaná kontrola s Persistent=true spustí hned.
+OnCalendar=*:*:00
 Persistent=true
 OnStartupSec=30s
 

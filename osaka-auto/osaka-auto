@@ -172,7 +172,7 @@ def ensure_auto_link(now):
 # Snímky se neukládají, z obrazu se spočítají jen čísla. Světlo motiv jen ztmaví, nikdy
 # nezesvětlí: platí tmavší z (fáze podle slunce, strop podle světla). Jas displeje se nemění.
 CAMERA = "/dev/video0"
-LIGHT_TTL = 15 * 60                                     # měření platí 15 min (automatika měří každých 5)
+LIGHT_TTL = 5 * 60                                      # měření platí 5 min (automatika měří každou minutu)
 EVENING = ("dusk", "night")                             # slunce zapadlo: noční světlo nikdy úplně nevypínat
 # (motiv, noční světlo v K nebo None) podle světla v místnosti; večer s rozsvíceno světlý Day,
 # ale jemných 5000 K: modrá z obrazovky po setmění tlumí melatonin i v rozsvícené místnosti
@@ -296,9 +296,9 @@ def light_text():
     state = load()
     choice = state.get("light_auto")
     if choice is None:
-        mode = "automaticky, kamera nalezena (měří každých 5 min)" if has_camera() else "vypnuto, kamera není"
+        mode = "automaticky, kamera nalezena (měří každou minutu)" if has_camera() else "vypnuto, kamera není"
     else:
-        mode = "zapnuto ručně (měří každých 5 min)" if choice else "vypnuto ručně (osaka svetlo zap)"
+        mode = "zapnuto ručně (měří každou minutu)" if choice else "vypnuto ručně (osaka svetlo zap)"
     last = state.get("light")
     if last:
         t = datetime.fromtimestamp(last["at"]).strftime("%H:%M")
@@ -520,7 +520,7 @@ def print_help():
     row(f"{prog} on", "zapne Auto a hned přepne na motiv podle slunce")
     row("Osaka Auto", "totéž z výběru motivů (Super+Ctrl+Shift+Space)")
     row(f"{prog} svetlo", "změří světlo kamerou a nastaví motiv i noční světlo")
-    row(f"{prog} svetlo zap|vyp", "podle světla každých 5 min / jen podle slunce (výchozí: je-li kamera)")
+    row(f"{prog} svetlo zap|vyp", "podle světla každou minutu / jen podle slunce (výchozí: je-li kamera)")
     row(f"{prog} off", "vypne Auto, motiv zůstane, jak je")
     row(f"{prog} now", "jen vypíše, který motiv má teď být")
     row(f"{prog} help", "tahle nápověda")
@@ -581,7 +581,7 @@ def main():
         sub = args[1] if len(args) > 1 else ""
         if sub in ("zap", "on"):
             state = load(); state["light_auto"] = True; save(state)
-            print("Motiv a noční světlo podle světla: zapnuto (měří kamerou při každé kontrole, každých 5 min)")
+            print("Motiv a noční světlo podle světla: zapnuto (měří kamerou při každé kontrole, každou minutu)")
             tick()
         elif sub in ("vyp", "off"):
             state = load(); state["light_auto"] = False; state.pop("light", None); save(state)
@@ -599,7 +599,7 @@ def main():
             now = slot_now()
             print(f"Světlo: {m['uroven']}  (obraz {m['jas']:.0f}/255, černé {m['cerne']:.0f} %, přepálené {m['prepalene']:.0f} %)\n"
                   f"Slunce: osaka-{now}  →  motiv: {current_theme()}, noční světlo: "
-                  f"{(str(plan(load(), now)[1]) + ' K') if plan(load(), now)[1] else 'vypnuto'}  (měření platí 15 min)")
+                  f"{(str(plan(load(), now)[1]) + ' K') if plan(load(), now)[1] else 'vypnuto'}  (měření platí 5 min)")
         else:
             print(f"{prog} svetlo [zap|vyp]", file=sys.stderr); sys.exit(2)
     elif cmd == "post-update":

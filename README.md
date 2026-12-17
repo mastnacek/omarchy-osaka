@@ -65,12 +65,12 @@ Místnost řídí motiv oběma směry, noční světlo po setmění nikdy úpln�
 
 Večer s rozsvíceno tak obrazovka ladí s místností, ale modrou ubírá (po setmění tlumí melatonin
 i v rozsvícené místnosti). Jas displeje se nemění. Měření trvá ~4 s (kontrolka kamery svítí),
-čte přímo přes V4L2 (`v4l2-ctl` z `v4l-utils`, ~0,1 s procesoru, při automatice ~0,04 % jádra),
+čte přímo přes V4L2 (`v4l2-ctl` z `v4l-utils`, ~0,1 s procesoru, při automatice ~0,2 % jádra),
 snímky se neukládají, z obrazu se spočítá jen průměrný jas a podíl černých a přepálených bodů.
-Měření platí 15 min (obsazená kamera = zpět podle slunce). Kamera nemá ruční expozici, takže rozliší
+Měření platí 5 min (obsazená kamera = zpět podle slunce). Kamera nemá ruční expozici, takže rozliší
 spolehlivě tři stavy (kalibrace: den obraz 106–157 s přepálenými body, kapesník 38–74, prst 0–22; tma pod 30; šero pod 110, i se světlým oknem v záběru, je-li aspoň 25 % černých bodů). Před každým měřením nastaví kameře stejné hodnoty obrazu (jas 19, kontrast 9, gama 100, kompenzace protisvětla 1, síť 50 Hz proti blikání pod lampou), se kterými je kalibrace dělaná, aby je jiná aplikace nebo odpojení kamery nerozhodilo.
 
-Časovač systemd kontroluje každých 5 minut podle hodin (`OnCalendar`, po probuzení z uspání hned)
+Časovač systemd kontroluje každou minutu podle hodin (`OnCalendar`, po probuzení z uspání hned)
 a po startu, stav je v `~/.local/state/osaka-auto.json`. Instaluje ho `install.sh`, pak `osaka-auto on`.
 
 Jiné místo než Praha: časovač nevidí proměnné ze shellu, nastav je ve službě:
