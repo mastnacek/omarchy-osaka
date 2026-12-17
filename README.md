@@ -67,11 +67,12 @@ a `~/.local/bin/osaka`.
 Načítá se z uživatelského `~/.config/kitty/kitty.conf` přes `include` (změny v repu platí hned,
 nic se nekopíruje) a platí pro všechny motivy (motiv Omarchy nese barvy, chování terminálu ne):
 
-- kurzor: tlustá čárka (3 pt), v klidu obyčejně bliká (1 s), při psaní svítí. Plynulé „dýchání“
-  (`2.0 ease-in-out`) kreslí okno pořád dokola: na i5-2520M stálo v klidu ~15 % CPU Hyprlandu
+- kurzor: tlustá čárka (3 pt), po psaní plynule „dýchá“ (`2.0 ease-in-out`), po 10 s klidu svítí
+  bez pohybu (`cursor_stop_blinking_after 10`): při čtení nic nebliká a v klidu nestojí CPU.
+  Dýchání napořád kreslí okno pořád dokola, na i5-2520M ~15 % CPU Hyprlandu
 - shell v kitty je fish (`shell /usr/bin/fish`)
 - vestavěná stopa kurzoru v barvě kurzoru, jen při skocích (`cursor_trail_start_threshold 2`)
-- průhledné pozadí 0.8; rozmazání tapety za kitty vypíná pravidlo Hyprlandu
+- mírně průhledné pozadí 0.95 (tapeta jen prosvítá, text drží kontrast i na slabém TN panelu); rozmazání tapety za kitty vypíná pravidlo Hyprlandu
   `extras/hypr/osaka.lua` (→ `~/.config/hypr/osaka.lua`, načítá ho `require("hypr.osaka")`). Na slabším stroji (i5-2520M) to srazilo zátěž
   Hyprlandu z 15–25 % na ~2 % CPU.
 - lišta záložek nahoře jako štítky: vlevo rovně, ostrá šipka vpravo, číslo záložky, každá záložka
@@ -116,7 +117,7 @@ Každý motiv má v `colors.toml` vlastní klíč `cursor_accent` (malinová z n
 Day `#b0286c`, Dawn `#dda1b1`, Dusk `#f5bde6`, Night `#ea7c90`). Omarchy klíč `cursor` vždy přepíše
 na `bright_foreground`, proto motiv nese vlastní `kitty.conf`, vygenerovaný ze šablony Omarchy
 skriptem `tools/gen-kitty` (stejné barvy, jen kurzor jiný). Po změně `colors.toml` ho spusť znovu.
-Tvar kurzoru (tenká čárka s obyčejným blikáním) je v `extras/kitty.conf`.
+Tvar kurzoru (tenká čárka, po psaní dýchá, pak svítí) je v `extras/kitty.conf`.
 
 Aktualizaci Omarchy hlídá hook `post-update` (`osaka-auto/post-update-hook`, instaluje `install.sh`):
 když se změnila šablona kitty, přegeneruje `osaka-*/kitty.conf`, obnoví aktuální motiv (Auto to nebere
