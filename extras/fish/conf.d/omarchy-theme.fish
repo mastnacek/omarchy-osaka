@@ -58,7 +58,7 @@ __omarchy_set fish_color_quote yellow
 __omarchy_set fish_color_redirection magenta
 __omarchy_set fish_color_operator magenta
 __omarchy_set fish_color_escape cyan
-__omarchy_set fish_color_autosuggestion muted
+__omarchy_set fish_color_autosuggestion dark_foreground
 __omarchy_set fish_color_cwd blue
 __omarchy_set fish_color_cwd_root red
 __omarchy_set fish_color_valid_path cyan --underline
