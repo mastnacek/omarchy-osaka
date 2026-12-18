@@ -2,11 +2,13 @@
 # Papír a inkoust ze spai_log: krém Gruvbox Light0 soft (#f2e5bc) místo skoro bílé,
 # písmo sumi tuš ze Zen Light (#35322b), tlumený text „prach“ (#6e695c, #7c6f64)
 # Žlutá = tušový čaj a zelená = pravá zelená: olivová a bronzová splývaly s krémem (stejný odstín)
+# Barvy a šedé ztmavené na kontrast 6:1 (jasné 7:1) proti krému na obrazovce (s průsvitností
+# a tapetou): večer při 3000 K by 4,5:1 působilo vybledle
 mode = "light"
 
-accent = "#1c679f"
+accent = "#154c76"
 selection = "#d5c4a1"
-muted = "#7c6f64"
+muted = "#524942"
 
 background = "#f2e5bc"
 dark_background = "#ebdcb2"
@@ -14,27 +16,27 @@ darker_background = "#d5c4a1"
 lighter_background = "#e5d8b0"
 
 foreground = "#35322b"
-dark_foreground = "#6e695c"
-light_foreground = "#4e493e"
+dark_foreground = "#4d4940"
+light_foreground = "#444036"
 bright_foreground = "#1b1a15"
 
-red = "#b1251d"
-yellow = "#645a3a"
-orange = "#a8400f"
-green = "#2f6b3d"
-cyan = "#196761"
-blue = "#1c66a0"
-magenta = "#5357a2"
+red = "#901e18"
+yellow = "#524a30"
+orange = "#80310b"
+green = "#255430"
+cyan = "#14524e"
+blue = "#154d79"
+magenta = "#41447f"
 brown = "#5c2308"
 
-bright_red = "#961f19"
-bright_yellow = "#564d31"
-bright_green = "#285c34"
-bright_cyan = "#155852"
-bright_blue = "#185788"
-bright_magenta = "#474a8a"
+bright_red = "#7e1a15"
+bright_yellow = "#474029"
+bright_green = "#1f4829"
+bright_cyan = "#114843"
+bright_blue = "#124267"
+bright_magenta = "#383b6d"
 
 # Barva kurzoru v kitty (vlastní klíč, tools/gen-kitty)
-cursor_accent = "#b0286c"
+cursor_accent = "#891f54"
 # průhlednost pozadí kitty v tomhle motivu (0 = průhledné, 1 = plné); tools/gen-kitty
 kitty_opacity = "0.85"
