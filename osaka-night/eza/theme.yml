@@ -1,0 +1,97 @@
+# eza (ls) pro Osaka Night: barvy z tapety 1-night.jpg
+# Zářící listí vrby (jadeit) = adresáře, jeho bledé okraje (máta) = spustitelné, lampa (zlatá) jen
+# změny v gitu, kvetoucí keře (zaprášená růžová) = zápis a média, obloha (smaragd) = datum.
+# Kontrast proti pozadí #1a221e: text 5–9:1, jednotky 4,6:1, pomlčky záměrně 2:1.
+# Omarchy kopíruje motiv do ~/.local/state/omarchy/current/theme/, fish tam nastaví EZA_CONFIG_DIR.
+
+filekinds:
+  normal: {foreground: "#d4c8a0"}
+  directory: {foreground: "#3fc489", is_bold: true}
+  symlink: {foreground: "#8cc9ab", is_italic: true}
+  pipe: {foreground: "#8cc9ab"}
+  block_device: {foreground: "#8cc9ab"}
+  char_device: {foreground: "#8cc9ab"}
+  socket: {foreground: "#d48f99"}
+  special: {foreground: "#d48f99"}
+  executable: {foreground: "#7fd8c4", is_bold: true}
+  mount_point: {foreground: "#3fc489", is_underline: true}
+
+perms:
+  user_read: {foreground: "#a7bfa9"}
+  user_write: {foreground: "#d0848f"}
+  user_execute_file: {foreground: "#4fae84", is_bold: true}
+  user_execute_other: {foreground: "#4fae84"}
+  group_read: {foreground: "#a7bfa9"}
+  group_write: {foreground: "#d0848f"}
+  group_execute: {foreground: "#4fae84"}
+  other_read: {foreground: "#a7bfa9"}
+  other_write: {foreground: "#d0848f"}
+  other_execute: {foreground: "#4fae84"}
+  special_user_file: {foreground: "#d48f99"}
+  special_other: {foreground: "#d48f99"}
+  attribute: {foreground: "#6f8f80"}
+
+size:
+  major: {foreground: "#9cc9b0"}
+  minor: {foreground: "#9cc9b0"}
+  number_byte: {foreground: "#9cc9b0"}
+  number_kilo: {foreground: "#9cc9b0"}
+  number_mega: {foreground: "#9cc9b0", is_bold: true}
+  number_giga: {foreground: "#d48f99", is_bold: true}
+  number_huge: {foreground: "#d0848f", is_bold: true}
+  unit_byte: {foreground: "#6f8f80"}
+  unit_kilo: {foreground: "#6f8f80"}
+  unit_mega: {foreground: "#6f8f80"}
+  unit_giga: {foreground: "#6f8f80"}
+  unit_huge: {foreground: "#6f8f80"}
+
+users:
+  user_you: {foreground: "#799691"}
+  user_root: {foreground: "#d0848f", is_bold: true}
+  user_other: {foreground: "#7f9a87"}
+  group_yours: {foreground: "#7f9a87"}
+  group_other: {foreground: "#6f8f80"}
+  group_root: {foreground: "#d0848f"}
+
+links:
+  normal: {foreground: "#8cc9ab"}
+  multi_link_file: {foreground: "#d48f99"}
+
+git:
+  new: {foreground: "#3fc489"}
+  modified: {foreground: "#d2c477"}
+  deleted: {foreground: "#d0848f"}
+  renamed: {foreground: "#8cc9ab"}
+  typechange: {foreground: "#8cc9ab"}
+  ignored: {foreground: "#6b7464"}
+  conflicted: {foreground: "#d0848f", is_bold: true}
+
+git_repo:
+  branch_main: {foreground: "#3fc489"}
+  branch_other: {foreground: "#8cc9ab"}
+  git_clean: {foreground: "#4fae84"}
+  git_dirty: {foreground: "#d0848f"}
+
+file_type:
+  image: {foreground: "#d48f99"}
+  video: {foreground: "#d48f99", is_italic: true}
+  music: {foreground: "#d48f99"}
+  lossless: {foreground: "#d48f99", is_bold: true}
+  crypto: {foreground: "#d0848f"}
+  document: {foreground: "#d4c8a0"}
+  compressed: {foreground: "#9fa98f"}
+  temp: {foreground: "#6b7464"}
+  compiled: {foreground: "#6b7464"}
+  build: {foreground: "#a7bfa9"}
+  source: {foreground: "#8fd1b5"}
+
+punctuation: {foreground: "#435349"}
+date: {foreground: "#5fa883"}
+inode: {foreground: "#6f8f80"}
+blocks: {foreground: "#6f8f80"}
+header: {foreground: "#d4c8a0", is_underline: true}
+octal: {foreground: "#a7bfa9"}
+flags: {foreground: "#6f8f80"}
+control_char: {foreground: "#d0848f"}
+broken_symlink: {foreground: "#ff6e62"}
+broken_path_overlay: {is_underline: true}

@@ -32,6 +32,10 @@ set -g fish_pager_color_prefix --bold --underline
 set -g fish_pager_color_progress brwhite --background=cyan --bold
 set -g fish_pager_color_selected_background -r
 
+# eza (ls): motiv s vlastní složkou eza/ (theme.yml) ji má po `omarchy theme set` v aktuálním motivu;
+# motiv bez ní = výchozí barvy eza (neexistující složka nevadí)
+set -gx EZA_CONFIG_DIR "$HOME/.local/state/omarchy/current/theme/eza"
+
 set -l theme_colors "$HOME/.local/state/omarchy/current/theme/colors.toml"
 test -r "$theme_colors"; or return
 
