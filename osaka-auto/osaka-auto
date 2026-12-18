@@ -137,6 +137,11 @@ def sunset_temp():
     return int(digits) if r.returncode == 0 and digits else None
 
 
+def sunset_running():
+    return not subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "hyprsunset"],
+                              capture_output=True).returncode
+
+
 def set_nightlight(temp):
     """Nastaví noční světlo stejně jako omarchy-toggle-nightlight (temp None = vypnout)."""
     target = temp or NEUTRAL_TEMP
@@ -185,7 +190,10 @@ def nightlight(state, now, force=False):
     slot_, temp = plan(state, now)
     gamma = NIGHT_GAMMA if slot_ == "night" else 100
     key = f"{now}:{temp or 'off'}:g{gamma}"
-    if not force and state.get("nightlight_phase") == key:
+    # hyprsunset spadl nebo ho něco ukončilo: nahodit znovu i ve stejné fázi (ruční vypnutí přes
+    # omarchy-toggle-nightlight ho neukončuje, jen nastaví 6500 K, takže tím nic nepřebije)
+    needed = temp is not None or gamma != 100
+    if not force and state.get("nightlight_phase") == key and not (needed and not sunset_running()):
         return
     set_nightlight(temp)
     # gama jen v motivu Night; po `identity` (vypnutí) znovu, ať drží
