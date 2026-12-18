@@ -2,7 +2,7 @@
 # barvy místo palety Gruvbox z terminálu (ANSI), takže se mění s motivem Omarchy (Osaka podle denní doby)
 
 format = """
-[╭─](bright-black) $username[@](bold blue)$hostname[](bold white) in ${env_var.DIR_ICON}$directory$git_branch$git_status\
+[╭─](bright-black) $username[@](bright-black)$hostname[](bold white) in ${env_var.DIR_ICON}$directory$git_branch$git_status\
 $rust$java$kotlin$python$nodejs$golang$lua$c$cpp$bun$deno$docker_context$cmd_duration$jobs$memory_usage$battery
 [╰─](bright-black) $character"""
 
