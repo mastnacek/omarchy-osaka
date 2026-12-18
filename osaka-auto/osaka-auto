@@ -46,7 +46,7 @@ HOLD_MAX = 20 * 3600  # s: ruční volba nepřežije den (třeba uspání přes 
 NIGHTLIGHT = {"day": None, "dawn": None, "dusk": 3000, "night": 3000}   # po západu kvůli melatoninu
 # Jas podsvícení podle motivu (v %): nastaví se jen při změně motivu, ruční změna (widget v liště)
 # tak platí do další změny. Panel E6520 má 16 stupňů (~7 %). OSAKA_BRIGHTNESS=off ho nechá být.
-BRIGHTNESS = {"day": 100, "dawn": 30, "dusk": 30, "night": 30}
+BRIGHTNESS = {"day": 100, "dawn": 30, "dusk": 30, "night": 60}
 NIGHT_GAMMA = 80    # % gamy v motivu Night (ztlumí obraz bez změny podsvícení), jinak 100
 NEUTRAL_TEMP = 6500  # tak hyprsunset hlásí vypnuto (jako omarchy-toggle-nightlight)
 
@@ -589,7 +589,7 @@ def print_help():
                             for ph in ("dawn", "day", "dusk", "night")))
     add(f"    {c('2', 'po západu slunce vždy 3000 K, i v rozsvícené místnosti (melatonin); ve dne jen ve tmě')}")
     add(f"    {c('2', f'v motivu Night navíc gama {NIGHT_GAMMA} % (tlumí obraz, podsvícení se nemění)')}")
-    add(f"    {c('2', 'jas displeje podle motivu: Day 100 %, Dawn, Dusk a Night 30 % (jen při změně motivu)')}")
+    add(f"    {c('2', 'jas displeje podle motivu: Day 100 %, Dawn a Dusk 30 %, Night 60 % (jen při změně motivu)')}")
     add(f"    {c('2', 'ruční přepnutí (omarchy toggle nightlight) drží do další fáze; nepoužívat:')} "
         f"{c('36', 'OSAKA_NIGHTLIGHT=off')}")
     add("")

@@ -75,7 +75,7 @@ Večer s rozsvíceno tak motiv ladí s místností, ale teplota barev je po záp
 modrá z obrazovky po setmění tlumí melatonin i v rozsvícené místnosti. V motivu Night je navíc
 gama 80 % (`hyprctl hyprsunset gamma`): obraz se ztlumí, podsvícení displeje zůstane, jak je.
 
-**Jas displeje podle motivu:** Day 100 %, Dawn, Dusk a Night 30 % (`omarchy brightness display`).
+**Jas displeje podle motivu:** Day 100 %, Dawn a Dusk 30 %, Night 60 % (`omarchy brightness display`).
 Nastaví se jen při změně motivu, takže ruční úprava widgetem v liště platí do další změny.
 Vypnout: `OSAKA_BRIGHTNESS=off`.
 
