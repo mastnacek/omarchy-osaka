@@ -51,7 +51,13 @@ function fh --description "Nápověda: zkratky fish a kitty"
         "Ctrl+Shift+Z|zoom okna" \
         "Ctrl+Shift+A|rozložení tall" \
         "Ctrl+Shift+T · W|nová záložka · zavřít okno" \
-        "Ctrl+Shift+I|historie v Neovimu"
+        "Ctrl+Shift+I|historie v Neovimu" \
+        "# 🗂 Kitty sessions (Ctrl+Space, pak…)" \
+        "S|výběr session" \
+        "Z|session ze složky (zoxide)" \
+        "L|předchozí session" \
+        "W|uložit okna jako session" \
+        "X|zavřít session"
 
     set -l dim (set_color brblack)
     set -l key (set_color cyan)

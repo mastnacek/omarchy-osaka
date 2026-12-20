@@ -18,7 +18,7 @@ from kitty.tab_bar import DrawData, ExtraData, TabBarData, as_rgb, draw_tab_with
 from kitty.utils import color_as_int
 
 
-# Box před první záložkou ukazuje jméno kitty session (když nějaká běží) a datum a čas (14.12. 20:51). Kitty lištu sama nepřekresluje, proto
+# Box před první záložkou ukazuje jméno kitty session, mimo session datum a čas (14.12. 20:51). Kitty lištu sama nepřekresluje, proto
 # časovač jednou za 15 s označí lišty všech oken za změněné. Spustí se při prvním kreslení.
 timer = {"on": False}
 
@@ -43,9 +43,7 @@ def box_text(os_window_id: int) -> str:
     if not timer["on"]:
         timer["on"] = True
         add_timer(tick, 15.0, True)
-    now = time.strftime("%-d.%-m. %H:%M")
-    name = session_name(os_window_id)
-    return f"{name}  {now}" if name else now
+    return session_name(os_window_id) or time.strftime("%-d.%-m. %H:%M")
 
 
 def draw_tab(
