@@ -1,0 +1,21 @@
+#!/bin/bash
+# Vybere složku ze zoxide (fzf) a přepne kitty do session pro ni, když neexistuje, vytvoří ji.
+# Spouští ho kitty z ctrl+space, z v overlay okně; přepíná přes remote control (kitten @ action).
+# Session soubory se píšou do ~/.local/state/kitty-sessions/.
+set -euo pipefail
+dir=$(zoxide query -l | sed "s|^$HOME|~|" | fzf --prompt='session > ' --height=100% --reverse) || exit 0
+[[ -n $dir ]] || exit 0
+real=${dir/#\~/$HOME}
+name=$(basename "$real")
+[[ $real == "$HOME" ]] && name=home
+out="$HOME/.local/state/kitty-sessions"
+mkdir -p "$out"
+file="$out/$name.kitty-session"
+# stejné jméno u jiné složky: připojí zkratku cesty
+if [[ -e $file ]] && ! grep -qxF "cd $dir" "$file"; then
+  file="$out/$name-$(printf %s "$real" | cksum | cut -c1-4).kitty-session"
+fi
+if [[ ! -e $file ]]; then
+  printf 'layout splits\ncd %s\nlaunch --title %s\nfocus\n' "$dir" "$name" >"$file"
+fi
+kitten @ action goto_session "$file"

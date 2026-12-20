@@ -1,59 +1,51 @@
-# Záložky kitty jako navazující powerline: vlevo rovný okraj, mezi záložkami šipka, jejíž pozadí
-# je už další záložka (bez mezery), za poslední šipka do lišty. Mezi dvěma neaktivními tenká šipka.
+# Záložky kitty jako u linkarzu (github.com/linkarzu/dotfiles-latest, kitty/tab_bar.py):
+# výchozí powerline, aktivní záložka je jediný barevný tvar, neaktivní splývají s lištou.
 #
-#   █ 1: fish ▶ 2: nvim  3: btop 
+#    nvim   fish ▶ btop 
 #
-# Jednotné barvy z motivu: aktivní záložka plná modrá (color4) s tmavým textem, neaktivní
-# inactive_tab_background / inactive_tab_foreground. Mění se tak s motivem Osaka.
-# Barva záložky se předem dorovná na kontrast 4.5:1 vůči liště (text_fg_override_threshold
-# v kitty.conf): jinak by kitty přebarvila jen šipku (je to znak), ne tělo záložky (pozadí),
-# a šipka by měla jinou barvu (Osaka Day: modrá 3.4:1 na béžové liště).
-# Patří do ~/.config/kitty/tab_bar.py, v kitty.conf: tab_bar_style custom
-# Když tady něco selže, kitty nakreslí záložky výchozím stylem a chybu zapíše do logu.
+# Aktivní záložka: tmavý odstín akcentu (selection z colors.toml) a světlý text. Neaktivní mají
+# pozadí terminálu (tab_bar_background se nenastavuje), takže jsou jen text na průhledné liště.
+# Šipka před aktivní záložkou je nakreslená obráceně (U+E0D7, kitty ji kreslí na pixel přesně),
+# aktivní záložka tak začíná průhledným zubem. Šipku za poslední neaktivní záložkou zakryje mezera.
+# Před první záložkou je box s názvem (datum a čas) v color4. Barvy dělá tools/gen-kitty; v kitty.conf musí být: tab_bar_style custom
+# Patří do ~/.config/kitty/tab_bar.py. Když tady něco selže, kitty nakreslí záložky výchozím stylem.
 
-import colorsys
+import time
 
-from kitty.fast_data_types import Screen, get_options
-from kitty.tab_bar import DrawData, ExtraData, TabBarData, as_rgb, draw_title
+from kitty.boss import get_boss
+from kitty.fast_data_types import Screen, add_timer, get_options
+from kitty.tab_bar import DrawData, ExtraData, TabBarData, as_rgb, draw_tab_with_powerline, powerline_symbols
 from kitty.utils import color_as_int
 
-ARROW = "\ue0b0"  # nf powerline: plná šipka doprava
-THIN = "\ue0b1"   # tenká šipka mezi dvěma záložkami stejné barvy
+
+# Box před první záložkou ukazuje jméno kitty session (když nějaká běží) a datum a čas (14.12. 20:51). Kitty lištu sama nepřekresluje, proto
+# časovač jednou za 15 s označí lišty všech oken za změněné. Spustí se při prvním kreslení.
+timer = {"on": False}
 
 
-MIN_CONTRAST = 4.6  # o chlup víc než 4.5 ratio v kitty.conf, ať kitty šipku nepřebarví
+def tick(timer_id=None) -> None:
+    try:
+        for tm in get_boss().os_window_map.values():
+            tm.mark_tab_bar_dirty()
+    except Exception:
+        pass
 
 
-def _rgb(color) -> int:
-    return as_rgb(color_as_int(color))
+def session_name(os_window_id: int) -> str:
+    try:
+        tab = get_boss().os_window_map[os_window_id].active_tab
+        return tab.active_session_name or tab.created_in_session_name or ""
+    except Exception:
+        return ""
 
 
-def _channels(c) -> tuple:
-    return (c.red / 255, c.green / 255, c.blue / 255)
-
-
-def _luminance(rgb) -> float:
-    f = lambda v: v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
-    r, g, b = (f(v) for v in rgb)
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
-
-
-def _contrast(a, b) -> float:
-    la, lb = _luminance(a), _luminance(b)
-    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
-
-
-def _readable(color, against) -> int:
-    """Barva záložky ztmavená (na světlé liště) nebo zesvětlená (na tmavé), až má kontrast MIN_CONTRAST."""
-    rgb, bg = _channels(color), _channels(against)
-    if _contrast(rgb, bg) >= MIN_CONTRAST:
-        return _rgb(color)
-    h, l, s = colorsys.rgb_to_hls(*rgb)
-    step = -0.01 if _luminance(bg) > 0.18 else 0.01
-    while 0.0 < l < 1.0 and _contrast(colorsys.hls_to_rgb(h, l, s), bg) < MIN_CONTRAST:
-        l = min(1.0, max(0.0, l + step))
-    r, g, b = (round(v * 255) for v in colorsys.hls_to_rgb(h, l, s))
-    return as_rgb((r << 16) | (g << 8) | b)
+def box_text(os_window_id: int) -> str:
+    if not timer["on"]:
+        timer["on"] = True
+        add_timer(tick, 15.0, True)
+    now = time.strftime("%-d.%-m. %H:%M")
+    name = session_name(os_window_id)
+    return f"{name}  {now}" if name else now
 
 
 def draw_tab(
@@ -66,46 +58,47 @@ def draw_tab(
     is_last: bool,
     extra_data: ExtraData,
 ) -> int:
-    opts = get_options()
-    bar_bg = as_rgb(int(draw_data.default_bg))
-    accent = _readable(opts.color4, draw_data.default_bg)
-
-    def colors(t):
-        if t.is_active:
-            return accent, _rgb(opts.background)
-        return _rgb(opts.inactive_tab_background), _rgb(opts.inactive_tab_foreground)
-
-    tab_bg, tab_fg = colors(tab)
-    nxt = extra_data.next_tab
-    next_bg = colors(nxt)[0] if nxt else bar_bg
-
-    # číslo a název (vlevo rovný okraj, bez výřezu)
-    screen.cursor.fg = tab_fg
-    screen.cursor.bg = tab_bg
-    screen.draw(f" {index}: ")
-    room = max_tab_length - len(str(index)) - 5  # mezery, číslo, dvojtečka, šipka
-    if room < 2:
-        screen.draw("…")
-    else:
-        start = screen.cursor.x
-        draw_title(draw_data, screen, tab, index, room)
-        if screen.cursor.x - start > room:
-            screen.cursor.x = start + room - 1
-            screen.draw("…")
-    screen.cursor.fg = tab_fg
-    screen.cursor.bg = tab_bg
-    screen.draw(" ")
-
-    # šipka vpravo: pozadí je už další záložka (navazuje), za poslední lišta. Neaktivní záložka
-    # a lišta mají malý kontrast, kitty by plnou šipku přebarvila (text_fg_override_threshold):
-    # poslední neaktivní proto končí tenkou šipkou v barvě textu.
-    if next_bg == tab_bg or (not nxt and not tab.is_active):
-        screen.cursor.fg = tab_fg
+    # Box s názvem před první záložkou (jako u linkarzua): pozadí color4, text v barvě terminálu,
+    # za ním šipka do první záložky. draw_tab_with_powerline otevře jen záložku od sloupce 0, proto
+    # první záložku otevírám tady šipkou a mezerou
+    if index == 1:
+        orig = (screen.cursor.fg, screen.cursor.bg, screen.cursor.bold, screen.cursor.italic)
+        tab_bg = orig[1]
+        box_bg = as_rgb(color_as_int(get_options().color4))
+        screen.cursor.fg = as_rgb(color_as_int(draw_data.default_bg))
+        screen.cursor.bg = box_bg
+        screen.cursor.bold = True
+        screen.cursor.italic = False
+        screen.draw(f" {box_text(draw_data.os_window_id)} ")
+        screen.cursor.bold = False
+        screen.cursor.fg = box_bg
         screen.cursor.bg = tab_bg
-        screen.draw(THIN)
-    else:
-        screen.cursor.fg = tab_bg
-        screen.cursor.bg = next_bg
-        screen.draw(ARROW)
+        screen.draw(powerline_symbols.get(draw_data.powerline_style, ("\ue0b0", ""))[0])
+        screen.draw(" ")
+        screen.cursor.fg, screen.cursor.bg, screen.cursor.bold, screen.cursor.italic = orig
+        # box se nepočítá do maximální délky první záložky
+        before = screen.cursor.x
 
-    return screen.cursor.x
+    end = draw_tab_with_powerline(
+        draw_data, screen, tab, before, max_tab_length, index, is_last, extra_data
+    )
+    if tab.is_active:
+        return end
+    default_bg = as_rgb(color_as_int(draw_data.default_bg))
+    if extra_data.next_tab is None:
+        # poslední záložka: šipku zakrýt
+        screen.cursor.x = end - 1
+        screen.cursor.bg = default_bg
+        screen.draw(" ")
+    elif extra_data.next_tab.is_active:
+        # šipka v barvě aktivní záložky obráceně, ta pak začíná průhledným zubem; mezeru, kterou
+        # kitty dává za oddělovač (odsazení titulku aktivní záložky), dokreslit v jejím pozadí
+        next_tab_bg = as_rgb(draw_data.tab_bg(extra_data.next_tab))
+        screen.cursor.x = end - 1
+        screen.cursor.fg = next_tab_bg
+        screen.cursor.bg = default_bg
+        screen.draw("\ue0d7")
+        if end < screen.columns:
+            screen.cursor.bg = next_tab_bg
+            screen.draw(" ")
+    return end

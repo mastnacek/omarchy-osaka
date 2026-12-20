@@ -1,0 +1,5 @@
+# Session „dotfiles“: přepnutí ctrl+space, n (nebo ctrl+space, z pro libovolnou složku ze zoxide)
+layout splits
+cd ~/Projects/dotfiles-latest
+launch --title dotfiles
+focus

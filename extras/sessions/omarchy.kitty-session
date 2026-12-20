@@ -1,0 +1,5 @@
+# Session „omarchy“: motivy Osaka, tab_bar.py a gen-kitty
+layout splits
+cd ~/Projects/omarchy
+launch --title omarchy
+focus

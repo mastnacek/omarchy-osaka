@@ -1,0 +1,5 @@
+# Session „home“: prázdný shell v domovské složce
+layout splits
+cd ~
+launch --title home
+focus

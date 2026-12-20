@@ -41,11 +41,14 @@ def render(slot, tpl):
     text, n = re.subn(r"^cursor .*$", f"cursor {cursor}", text, count=1, flags=re.M)
     if n != 1:
         raise TemplateError(f"{TPL_PATH}: v šabloně není řádek `cursor …`; Omarchy asi změnil šablonu")
-    # záložky jako v linkarzu-omarchy: aktivní v akcentu, neaktivní tlumené
-    text += (f"\nactive_tab_foreground {colors['background']}\n"
-             f"inactive_tab_background {colors['lighter_background']}\n"
-             f"inactive_tab_foreground {colors['dark_foreground']}\n"
-             f"tab_bar_background {colors['darker_background']}\n")
+    # záložky jako v linkarzu/dotfiles-latest: aktivní = tmavý odstín akcentu (selection) se světlým
+    # textem, neaktivní = pozadí terminálu a cyan text, lišta bez vlastní barvy (tab_bar_background
+    # se nenastavuje, je to barva terminálu a průhlednost). Tvar kreslí extras/tab_bar.py
+    text = re.sub(r"^(active_tab_background|tab_bar_background) .*\n", "", text, flags=re.M)
+    text += (f"\nactive_tab_background {colors['selection']}\n"
+             f"active_tab_foreground {colors['bright_foreground']}\n"
+             f"inactive_tab_background {colors['background']}\n"
+             f"inactive_tab_foreground {colors['cyan']}\n")
     # průhlednost pozadí podle motivu (kitty_opacity v colors.toml)
     opacity = colors.get("kitty_opacity")
     if opacity is not None:

@@ -40,6 +40,8 @@ systemctl --user enable --now osaka-auto.timer
 echo "Kitty"
 link "$REPO/extras/tab_bar.py" "$HOME/.config/kitty/tab_bar.py"
 link "$REPO/extras/pass_keys.py" "$HOME/.config/kitty/pass_keys.py"
+link "$REPO/extras/sessions" "$HOME/.config/kitty/sessions"
+link "$REPO/extras/scripts" "$HOME/.config/kitty/scripts"
 add_line "$HOME/.config/kitty/kitty.conf" "include $REPO/extras/kitty.conf" '^include .*/extras/kitty\.conf$'
 
 echo "Hyprland"
