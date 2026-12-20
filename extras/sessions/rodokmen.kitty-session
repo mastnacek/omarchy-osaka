@@ -1,0 +1,11 @@
+
+new_tab
+layout splits
+enabled_layouts splits,tall,fat,stack
+set_layout_state {"pairs": {"one": 3}, "opts": {"split_axis": "horizontal", "equalize_on_window_close": "n", "proportional": "n"}, "class": "Splits", "all_windows": {"active_group_idx": 0, "active_group_history": [], "window_groups": [{"id": 3, "window_ids": [7]}]}}
+cd /home/jara/Projects/rodokmen
+
+launch 'kitty-unserialize-data={"id": 7}' --title=rodokmen
+focus
+
+focus_tab 0

@@ -1,0 +1,5 @@
+# Session „dejaview“
+layout splits
+cd ~/Projects/dejaview
+launch --title dejaview
+focus
