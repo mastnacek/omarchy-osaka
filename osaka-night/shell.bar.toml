@@ -1,0 +1,10 @@
+[bar]
+# Větší lišta jako v osaka-dusk (výchozí výška 26). Omarchy touto sekcí nahradí [bar]
+# ve vygenerovaném shell.toml; barvy odpovídají colors.toml (background, foreground, red).
+background       = "#1a221e"
+background-alpha = 1.0
+text             = "#d4c8a0"
+active           = "#ff6e62"
+scale-with-font  = true
+size-horizontal  = 34
+size-vertical    = 28
