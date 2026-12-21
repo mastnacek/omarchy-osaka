@@ -32,7 +32,7 @@ echo "Auto podle slunce"
 link "$REPO/osaka-auto/osaka-auto" "$HOME/.local/bin/osaka-auto"
 link "$REPO/osaka-auto/osaka-auto" "$HOME/.local/bin/osaka"   # krátký příkaz: osaka help, osaka status
 link "$REPO/osaka-auto/theme-set-hook" "$HOME/.config/omarchy/hooks/theme-set.d/theme-set-hook"
-link "$REPO/osaka-auto/herdr-row-hook" "$HOME/.config/omarchy/hooks/theme-set.d/20-herdr-row"
+link "$REPO/osaka-auto/terminal-colors-hook" "$HOME/.config/omarchy/hooks/theme-set.d/20-terminal-colors"
 link "$REPO/osaka-auto/post-update-hook" "$HOME/.config/omarchy/hooks/post-update.d/osaka-kitty"
 for u in osaka-auto.service osaka-auto.timer; do link "$REPO/osaka-auto/$u" "$HOME/.config/systemd/user/$u"; done
 systemctl --user daemon-reload

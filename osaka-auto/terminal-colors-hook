@@ -1,9 +1,14 @@
 #!/bin/bash
-# Hook theme-set: barva vybraného řádku v postranním panelu herdr = `selection` aktuálního motivu.
+# Hook theme-set: barvy v terminálu po změně motivu.
+# 1) Běžící fish si přenačte barvy zvýraznění (extras/fish/conf.d/omarchy-theme.fish poslouchá
+#    univerzální proměnnou __omarchy_theme_gen); jinak by shell spuštěný v noci psal noční barvy.
+# 2) Barva vybraného řádku v postranním panelu herdr = `selection` aktuálního motivu.
 # herdr s motivem "terminal" kreslí aktivní řádek barvou ANSI color8; ve světlém Osaka Day je to
 # tmavě hnědá (#524942) pod tmavým písmem, takže text nebyl vidět. `selection` je v každém motivu
 # laděná tak, aby na ní bylo písmo čitelné (světlý i tmavý).
 set -u
+
+command -v fish >/dev/null && fish -c 'set -U __omarchy_theme_gen (date +%s%N)' 2>/dev/null
 
 COLORS="$HOME/.local/state/omarchy/current/theme/colors.toml"
 CONF="$HOME/.config/herdr/config.toml"
