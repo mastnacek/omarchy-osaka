@@ -7,3 +7,6 @@ Type=oneshot
 #   [Service]
 #   Environment=OSAKA_LAT=49.19 OSAKA_LON=16.61
 ExecStart=%h/.local/bin/osaka-auto
+# `omarchy theme set` dobarvuje aplikace a spouští hooky theme-set až na pozadí, po skončení
+# osaka-auto. Výchozí KillMode=control-group by je s koncem služby zabil (hooky by se neprovedly).
+KillMode=process

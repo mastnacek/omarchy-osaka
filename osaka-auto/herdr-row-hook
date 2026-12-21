@@ -1,0 +1,22 @@
+#!/bin/bash
+# Hook theme-set: barva vybraného řádku v postranním panelu herdr = `selection` aktuálního motivu.
+# herdr s motivem "terminal" kreslí aktivní řádek barvou ANSI color8; ve světlém Osaka Day je to
+# tmavě hnědá (#524942) pod tmavým písmem, takže text nebyl vidět. `selection` je v každém motivu
+# laděná tak, aby na ní bylo písmo čitelné (světlý i tmavý).
+set -u
+
+COLORS="$HOME/.local/state/omarchy/current/theme/colors.toml"
+CONF="$HOME/.config/herdr/config.toml"
+[[ -r $COLORS && -w $CONF ]] || exit 0
+
+sel=$(sed -nE 's/^\s*selection\s*=\s*"(#[0-9A-Fa-f]{6})".*/\1/p' "$COLORS" | head -n1)
+[[ -n $sel ]] || exit 0
+
+grep -q '^\[theme\.custom\]' "$CONF" || exit 0
+
+# staré hodnoty pryč, nové hned pod [theme.custom]
+sed -i -E '/^(active_row_bg|selection_bg)\s*=/d' "$CONF"
+sed -i "/^\[theme\.custom\]/a active_row_bg = \"$sel\"\nselection_bg = \"$sel\"" "$CONF"
+
+command -v herdr >/dev/null && herdr server reload-config >/dev/null 2>&1 || true
+exit 0
